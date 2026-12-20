@@ -1,0 +1,143 @@
+Guarulhos|SP
+Campinas|SP
+São Bernardo do Campo|SP
+Santo André|SP
+Osasco|SP
+Ribeirão Preto|SP
+Sorocaba|SP
+São José dos Campos|SP
+Santos|SP
+São José do Rio Preto|SP
+Bauru|SP
+Piracicaba|SP
+Jundiaí|SP
+Presidente Prudente|SP
+Marília|SP
+Araraquara|SP
+São Carlos|SP
+Franca|SP
+Taubaté|SP
+Guarujá|SP
+Ubatuba|SP
+Campos do Jordão|SP
+Barretos|SP
+Aparecida|SP
+Araçatuba|SP
+Botucatu|SP
+Registro|SP
+Duque de Caxias|RJ
+Nova Iguaçu|RJ
+Niterói|RJ
+Petrópolis|RJ
+Campos dos Goytacazes|RJ
+Volta Redonda|RJ
+Angra dos Reis|RJ
+Paraty|RJ
+Cabo Frio|RJ
+Armação dos Búzios|RJ
+Macaé|RJ
+Teresópolis|RJ
+Nova Friburgo|RJ
+Uberlândia|MG
+Contagem|MG
+Juiz de Fora|MG
+Montes Claros|MG
+Uberaba|MG
+Governador Valadares|MG
+Ipatinga|MG
+Divinópolis|MG
+Poços de Caldas|MG
+Ouro Preto|MG
+Diamantina|MG
+Tiradentes|MG
+Varginha|MG
+Patos de Minas|MG
+Teófilo Otoni|MG
+Pouso Alegre|MG
+Vila Velha|ES
+Serra|ES
+Cachoeiro de Itapemirim|ES
+Guarapari|ES
+Linhares|ES
+Londrina|PR
+Maringá|PR
+Ponta Grossa|PR
+Cascavel|PR
+Foz do Iguaçu|PR
+Guarapuava|PR
+Paranaguá|PR
+Joinville|SC
+Blumenau|SC
+Chapecó|SC
+Criciúma|SC
+Itajaí|SC
+Balneário Camboriú|SC
+Lages|SC
+Caxias do Sul|RS
+Pelotas|RS
+Santa Maria|RS
+Passo Fundo|RS
+Gramado|RS
+Uruguaiana|RS
+Rio Grande|RS
+Bento Gonçalves|RS
+Santana do Livramento|RS
+Feira de Santana|BA
+Vitória da Conquista|BA
+Ilhéus|BA
+Itabuna|BA
+Porto Seguro|BA
+Juazeiro|BA
+Barreiras|BA
+Lençóis|BA
+Jequié|BA
+Petrolina|PE
+Caruaru|PE
+Olinda|PE
+Jaboatão dos Guararapes|PE
+Garanhuns|PE
+Fernando de Noronha|PE
+Juazeiro do Norte|CE
+Sobral|CE
+Caucaia|CE
+Crato|CE
+Jijoca de Jericoacoara|CE
+Mossoró|RN
+Campina Grande|PB
+Patos|PB
+Arapiraca|AL
+Parnaíba|PI
+Picos|PI
+Imperatriz|MA
+Caxias|MA
+Barreirinhas|MA
+Santarém|PA
+Marabá|PA
+Altamira|PA
+Parauapebas|PA
+Castanhal|PA
+Parintins|AM
+Tabatinga|AM
+Itacoatiara|AM
+São Gabriel da Cachoeira|AM
+Ji-Paraná|RO
+Vilhena|RO
+Cruzeiro do Sul|AC
+Araguaína|TO
+Gurupi|TO
+Oiapoque|AP
+Pacaraima|RR
+Anápolis|GO
+Aparecida de Goiânia|GO
+Rio Verde|GO
+Caldas Novas|GO
+Pirenópolis|GO
+Rondonópolis|MT
+Sinop|MT
+Cáceres|MT
+Barra do Garças|MT
+Dourados|MS
+Corumbá|MS
+Três Lagoas|MS
+Bonito|MS
+Ponta Porã|MS

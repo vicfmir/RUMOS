@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rumos</title>
+<meta name="claude:search" content="Rumos é um jogo de geografia em que você toca num mapa de satélite do Brasil para achar cidades. São 5 cidades por partida, de fáceis a difíceis, com multiplicador de pontos e total de até 1000. Marcar dentro do município vale 100%. Tem desafio do dia e resultado para copiar e compartilhar, no estilo de jogos de adivinhar locais no mapa.">
+<meta name="theme-color" content="#0e343d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-16 -42 32 44%22%3E%3Cpath d=%22M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z%22 fill=%22%23ff7a59%22/%3E%3Cpath d=%22M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z%22 fill=%22%23fbf5ea%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Tokens (escala Tailwind): espaço 4/8/12/16/24px, raios 8/12/16/24px.
+   Visual: vidro verde-escuro sobre o satélite, amarelo como ação principal. */
+:root{color-scheme:dark;
+ /* Rumos: terras do Brasil. Azul-petróleo (mar e rios), terracota (barro e telhado), areia (praia e cerrado), coral para a diversão. */
+ --glass:rgba(14,52,61,.88);--solid:#0e343d;--raise:#174651;--line:rgba(241,227,200,.16);
+ --ink:#fbf5ea;--muted:#b9c9c6;--acc:#ff7a59;--acc-ink:#2a0d05;--sand:#f1e3c8;--terra:#c8553d;
+ --easy:#8fd6c6;--mid:#f1d3a1;--hard:#ef8a6b;
+ --b1:#5fd0b8;--b2:#f1d3a1;--b3:#f29a6b;--b4:#e0523f;
+ --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--solid);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:800 16px/1 Nunito,system-ui,sans-serif;border:0;border-radius:12px;min-height:48px;padding:0 20px;cursor:pointer;color:var(--acc-ink);background:var(--acc);transition:transform .15s ease-out,background-color .15s,opacity .15s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.35;cursor:default;transform:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.ghost{background:rgba(255,255,255,.08);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tnum{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.toast[hidden]{display:block!important}
+
+#map{position:fixed;inset:0;background:#163a4a;cursor:crosshair}
+.leaflet-container{font:inherit;background:#163a4a}
+.leaflet-control-attribution{font-size:10px;background:rgba(14,52,61,.65)!important;color:#d8e2df!important;margin-bottom:var(--safe-b)!important}
+.leaflet-control-attribution a{color:#cbd5d1}
+.leaflet-top.leaflet-right{top:calc(var(--top-h,170px) + 8px)}
+.leaflet-bar{border:0!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important;border-radius:12px!important;overflow:hidden}
+.leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:20px!important;background:var(--glass)!important;color:var(--ink)!important;border-color:var(--line)!important}
+
+/* cartão da pergunta */
+.top{position:fixed;z-index:500;left:0;right:0;top:0;padding:calc(12px + var(--safe-t)) 12px 0;pointer-events:none}
+.qcard{pointer-events:auto;max-width:560px;margin:0 auto;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:12px 16px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.brand{display:flex;align-items:center;gap:8px;font:800 16px/1 "Baloo 2",system-ui,sans-serif;letter-spacing:-.01em}
+.brand svg{flex:none}
+.brand b{flex:1}
+.score{font:800 16px/1 Nunito,sans-serif;color:var(--acc)}
+.score small{color:var(--muted);font-weight:700}
+.prog{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0 10px}
+.prog i{height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
+.prog i::after{content:"";position:absolute;inset:0;width:var(--w,0%);background:var(--c,var(--acc));transition:width .5s ease-out}
+.prog i.now{box-shadow:0 0 0 2px rgba(255,122,89,.7)}
+.meta{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800;color:#0e343d;background:var(--easy)}
+.chip.t2{background:var(--mid)}.chip.t3{background:var(--hard)}
+.city{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:4px}
+.city h2{margin:0;font:800 clamp(28px,7.5vw,40px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em}
+.uf{font:800 15px/1 Nunito,sans-serif;border-radius:8px;padding:4px 8px;background:rgba(255,255,255,.12);color:var(--ink)}
+
+/* painel de ação */
+.sheet{position:fixed;z-index:500;left:0;right:0;bottom:0;padding:0 12px calc(12px + var(--safe-b));pointer-events:none}
+.scard{pointer-events:auto;max-width:560px;margin:0 auto;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 -6px 30px rgba(0,0,0,.3)}
+.say{flex:1;font-size:15px;line-height:1.35;color:var(--muted)}
+.say strong{display:block;color:var(--ink);font:800 21px/1.15 "Baloo 2",system-ui,sans-serif}
+.say .gain{color:var(--acc);font-weight:800}
+body.idle .top,body.idle .sheet{visibility:hidden}
+.res{display:flex;align-items:center;gap:12px;flex:1}
+.ring{--p:0;--c:var(--b1);flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.12) 0);position:relative}
+.ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--solid)}
+.ring span{position:relative;font:800 15px/1 Nunito,sans-serif}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+
+/* pinos */
+.pin{width:32px;height:44px}
+.pin svg{display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.pin.drop svg{animation:drop .35s cubic-bezier(.2,1.4,.5,1)}
+@keyframes drop{from{transform:translateY(-18px);opacity:0}to{transform:none;opacity:1}}
+.lbl{background:var(--solid);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:800 13px/1.2 Nunito,sans-serif;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.lbl::before{display:none}
+
+/* telas sobre o mapa */
+.ov{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));background:rgba(5,15,11,.55)}
+.ov[hidden]{display:none}
+.card{background:var(--solid);border:1px solid var(--line);border-radius:24px;padding:24px;width:min(440px,100%);max-height:100%;overflow:auto;box-shadow:0 25px 50px rgba(0,0,0,.5);animation:rise .25s ease-out}
+@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.card h1{margin:12px 0 8px;font:800 40px/1 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em}
+.card h1 span{color:var(--acc)}
+.tiles{height:14px;margin:-24px -24px 20px;border-radius:24px 24px 0 0;background:radial-gradient(circle at 50% 50%,var(--terra) 0 3px,transparent 3.5px) 0 0/14px 14px,linear-gradient(45deg,transparent 46%,rgba(241,227,200,.35) 47% 53%,transparent 54%) 0 0/14px 14px,linear-gradient(-45deg,transparent 46%,rgba(241,227,200,.35) 47% 53%,transparent 54%) 0 0/14px 14px,var(--raise)}
+.tag{font-weight:800;color:var(--sand);margin:-4px 0 12px}
+.card p{margin:0 0 16px;color:var(--muted)}
+.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 20px}
+.ladder div{border-radius:8px;padding:8px 2px;text-align:center;font-size:12px;font-weight:800;color:#0e343d;background:var(--easy);line-height:1.2}
+.ladder .t2{background:var(--mid)}.ladder .t3{background:var(--hard)}
+.ladder b{display:block;font-size:18px}
+.stack{display:grid;gap:8px}
+.stack button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:12px 16px;min-height:64px;text-align:left;line-height:1.2}
+.stack button span{font-weight:600;font-size:14px;opacity:.75}
+.fine{font-size:13px;color:var(--muted);margin:16px 0 0}
+
+.end h2{margin:0;font:800 30px/1.05 "Baloo 2",system-ui,sans-serif}
+.end .sub{color:var(--muted);font-weight:700;font-size:14px;margin:4px 0 0}
+.big{display:flex;align-items:baseline;gap:6px;margin:16px 0 4px;font:800 64px/1 "Baloo 2",system-ui,sans-serif;color:var(--sand)}
+.big small{font-size:22px;color:var(--muted)}
+.rows{margin:12px 0 0}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row .dot{grid-row:span 2;width:12px;height:12px;border-radius:50%;background:var(--c)}
+.row b{font-weight:800}
+.row b i{font-style:normal;color:var(--muted);font-weight:700;font-size:13px;margin-left:4px}
+.row em{grid-row:span 2;font-style:normal;font:800 18px/1 Nunito,sans-serif;text-align:right}
+.row small{color:var(--muted);font-size:13px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:20px}
+.acts .wide{grid-column:1/-1}
+#copied{min-height:20px;margin:8px 0 0;text-align:center;font-size:14px;font-weight:700;color:var(--b1)}
+
+.toast{position:fixed;z-index:600;left:50%;top:calc(var(--top-h,170px) + 20px);pointer-events:none;transform:translateX(-50%);background:var(--solid);border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:14px;padding:8px 16px;border-radius:99px;box-shadow:0 8px 20px rgba(0,0,0,.4);white-space:nowrap;transition:opacity .3s}
+.toast[hidden]{display:block;opacity:0;pointer-events:none}
+.loadbox{text-align:center}
+.loadbox p{color:var(--ink);font-weight:700;margin:12px 0}
+.bar{width:220px;height:6px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin:0 auto}
+.bar div{height:100%;width:0;background:var(--acc);transition:width .2s}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(min-width:900px){.top,.sheet{padding-left:24px;padding-right:24px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="idle">
+<div id="map" role="application" aria-label="Mapa do Brasil sem nomes de cidades. Toque para marcar seu palpite."></div>
+
+<div class="top" id="top"><div class="qcard">
+ <div class="brand"><svg width="18" height="24" viewBox="-15 -40 30 40" aria-hidden="true"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="#ff7a59"/><path d="M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z" fill="#fbf5ea"/></svg><b>Rumos</b><span class="score tnum" id="score">0 <small>/ 1000</small></span></div>
+ <div class="prog" id="prog" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="meta"><span id="round">Cidade 1 de 5</span><span class="chip" id="tier">Fácil ×1</span></div>
+ <div class="city"><h2 id="city">Carregando…</h2><span class="uf" id="uf" hidden></span></div>
+</div></div>
+
+<div class="sheet"><div class="scard" id="scard">
+ <div class="say" id="say"><strong>Onde fica?</strong>Toque no mapa para marcar.</div>
+ <button id="go" disabled>Confirmar</button>
+</div></div>
+<p class="sr" aria-live="polite" id="live"></p>
+<div class="toast" id="toast" hidden></div>
+
+<div class="ov" id="start" hidden><div class="card"><div class="tiles" aria-hidden="true"></div>
+ <svg width="30" height="40" viewBox="-15 -40 30 40" aria-hidden="true"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="#ff7a59"/><path d="M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z" fill="#fbf5ea"/></svg>
+ <h1>Rumos</h1>
+ <p class="tag">Ache cidades do Brasil no mapa</p>
+ <p>São 5 cidades por partida, cada vez mais difíceis. Marcar dentro do município vale 100%. Quanto mais longe, menos pontos.</p>
+ <div class="ladder" aria-label="As cidades ficam mais difíceis e valem mais a cada rodada"><div><b>×1</b>Fácil</div><div><b>×1</b>Fácil</div><div class="t2"><b>×2</b>Média</div><div class="t3"><b>×3</b>Difícil</div><div class="t3"><b>×3</b>Difícil</div></div>
+ <div class="stack">
+  <button id="bDia">Jogar o desafio do dia<span id="bDiaSub">As mesmas 5 cidades para todo mundo hoje</span></button>
+  <button id="bLivre" class="ghost">Jogar partida livre<span>Cidades sorteadas, sem limite de partidas</span></button>
+ </div>
+ <p class="fine" id="best"></p>
+</div></div>
+
+<div class="ov" id="end" hidden><div class="card end">
+ <h2 id="endTitle">Bom de mapa</h2>
+ <p class="sub" id="endSub">Desafio do dia</p>
+ <div class="big tnum"><span id="endTotal">0</span><small>/ 1000</small></div>
+ <div class="rows" id="rows"></div>
+ <div class="acts">
+  <button id="copy" class="wide">Copiar resultado</button>
+  <button id="look" class="ghost">Ver no mapa</button>
+  <button id="again" class="ghost">Jogar de novo</button>
+ </div>
+ <p id="copied" aria-live="polite"></p>
+</div></div>
+
+<div class="ov" id="loading"><div class="loadbox">
+ <svg width="30" height="40" viewBox="-15 -40 30 40" aria-hidden="true"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="#ff7a59"/><path d="M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z" fill="#fbf5ea"/></svg>
+ <p id="loadMsg">Carregando o mapa…</p><div class="bar"><div id="loadBar"></div></div>
+ <button id="retry" hidden style="margin-top:16px">Tentar de novo</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+/* Fundo: satélite (Esri World Imagery) no site próprio; dentro do Claude a página não pode
+   buscar imagens de fora, então usa a imagem de relevo embutida (brasil.jpg). */
+const SAT=/github\.io$|^localhost$|^127\./.test(location.hostname)?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':null;
+const IMG='brasil.jpg',IMG_B=[[-35,-75],[6,-32]],BR=[[-33.8,-74],[5.3,-34.8]];
+const MULT=[1,1,2,3,3],TIERS=[1,1,2,3,3],TN={1:'Fácil',2:'Média',3:'Difícil'};
+const MODES={dia:'Desafio do dia',livre:'Partida livre'};
+let C=[],S=null,map,layer,guessM=null;
+const polys={};
+const BRAND='Rumos';const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ddmm=s=>s.split('-').reverse().slice(0,2).join('/');
+const fmtKm=d=>d<10?d.toFixed(1).replace('.',',')+' km':Math.round(d).toLocaleString('pt-BR')+' km';
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function rng(seed){let h=1779033703^seed.length;for(const c of seed){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+const band=p=>p>=90?1:p>=60?2:p>=30?3:4;
+const bandColor=p=>`var(--b${band(p)})`;
+const verdict=p=>p===100?'Na mosca!':p>=80?'Quase lá!':p>=50?'Perto':p>=20?'Meio longe':'Bem longe';
+const title=t=>t>=850?'Mestre do mapa':t>=650?'Viajante experiente':t>=400?'Bom de mapa':t>=200?'Turista curioso':'Hora de viajar mais';
+const pinSvg=(fill,dot)=>`<svg viewBox="-15 -40 30 40" width="32" height="44"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="${fill}" stroke="#fff" stroke-width="2.5"/><circle cy="-26" r="5" fill="${dot}"/></svg>`;
+const icon=(fill,dot,drop)=>L.divIcon({className:'pin'+(drop?' drop':''),iconSize:[32,44],iconAnchor:[16,44],html:pinSvg(fill,dot)});
+
+/* geometria: dentro do município e distância até a divisa (km) */
+function rings(code){const r=polys[code];return r?r.map(f=>{const a=[];for(let i=0;i<f.length;i+=2)a.push([f[i],f[i+1]]);return a}):null}
+function inside(p,rs){let c=false;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c}
+function nearest(p,rs){const k=Math.cos(p[1]*Math.PI/180)*111.32,ky=110.57;let best=Infinity,bp=null;
+ for(const r of rs)for(let i=0;i<r.length-1;i++){const ax=(r[i][0]-p[0])*k,ay=(r[i][1]-p[1])*ky,bx=(r[i+1][0]-p[0])*k,by=(r[i+1][1]-p[1])*ky,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let t=L2?-(ax*dx+ay*dy)/L2:0;t=Math.max(0,Math.min(1,t));const x=ax+t*dx,y=ay+t*dy,d=Math.hypot(x,y);if(d<best){best=d;bp=[p[0]+x/k,p[1]+y/ky]}}
+ return{d:best,pt:bp}}
+function km(a,b){const r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,s=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 6371*2*Math.asin(Math.sqrt(s))}
+const pct=d=>d<=0?100:Math.round(100*Math.exp(-d/150));
+async function loadUF(uf){if(polys['_'+uf])return;const r=await fetch('mun/'+uf+'.json');if(!r.ok)throw 0;Object.assign(polys,await r.json());polys['_'+uf]=1}
+
+/* jogo: estados guess → shown → (próxima) … → end */
+function pick(mode){const r=mode==='dia'?rng('cade-'+today()):Math.random,out=[];
+ for(const t of TIERS){const pool=C.map((c,i)=>i).filter(i=>C[i][4]===t);let i;do i=pool[Math.floor(r()*pool.length)];while(out.includes(i));out.push(i)}
+ return out}
+const total=s=>(s||S).res.reduce((a,r)=>a+r.pts,0);
+function fitBR(){map.flyToBounds(BR,{duration:reduce?0:.6})}
+function start(mode){
+ if(mode==='dia'){const d=store.get('cade-dia3');if(d&&d.day===today()){S=d;closeAll();render();showEnd();return}}
+ S={mode,day:today(),q:pick(mode),i:0,res:[],phase:'guess',g:null};closeAll();fitBR();prefetch(0);render();hintOnce()}
+function prefetch(i){const c=C[S.q[i]];if(c)loadUF(c[1]).catch(()=>{})}
+function setGuess(ll){if(!S||S.phase!=='guess')return;const first=!S.g;S.g=[ll.lat,ll.lng];
+ if(guessM)guessM.setLatLng(S.g);else{guessM=L.marker(S.g,{icon:icon('#ff7a59','#fff',true),draggable:true,keyboard:false,autoPan:true}).addTo(map);guessM.on('dragend',e=>{const p=e.target.getLatLng();S.g=[p.lat,p.lng];snap()})}
+ if(first)render();else snap()}
+function clearGuess(){if(guessM){guessM.remove();guessM=null}}
+async function confirmGuess(){
+ const go=$('go');go.disabled=true;go.textContent='Calculando…';
+ const ci=S.q[S.i],c=C[ci],g=[S.g[1],S.g[0]];
+ try{await loadUF(c[1])}catch(e){}
+ const rs=rings(String(c[5]));let d,np;
+ if(rs){if(inside(g,rs)){d=0;np=g}else{const n=nearest(g,rs);d=n.d;np=n.pt}}
+ else{d=Math.max(0,km(g,[c[3],c[2]])-5);np=[c[3],c[2]]}
+ const p=pct(d);S.res.push({c:ci,g:S.g,d,np,p,pts:p*MULT[S.i]});S.phase='shown';S.g=null;clearGuess();
+ if(S.i<4)prefetch(S.i+1);render(true)}
+function next(){if(S.i<4){S.i++;S.phase='guess';fitBR();render();}else{S.phase='end';if(S.mode==='dia')store.set('cade-dia3',S);const b=store.get('cade-best')||0;if(total()>b)store.set('cade-best',total());render();showEnd()}}
+
+function drawResults(fit){
+ layer.clearLayers();if(!S)return;
+ const show=S.phase==='end'?S.res:S.phase==='shown'?[S.res[S.i]]:[];const b=[];
+ for(const r of show){const c=C[r.c],rs=rings(String(c[5])),t=[c[2],c[3]],col=bandColor(r.p);
+  if(rs){const pl=L.polygon(rs.map(x=>x.map(([lo,la])=>[la,lo])),{color:'#f1e3c8',weight:2.5,fillColor:'#f1e3c8',fillOpacity:.25,interactive:false}).addTo(layer);b.push(...pl.getLatLngs().flat())}
+  if(r.d>0)L.polyline([r.g,[r.np[1],r.np[0]]],{color:'#fff',weight:2.5,dashArray:'2 7',lineCap:'round',interactive:false}).addTo(layer);
+  L.marker(r.g,{icon:icon('#ff7a59','#fff'),interactive:false}).addTo(layer);
+  L.marker(t,{icon:icon('#f1e3c8','#0e343d',true),interactive:false}).addTo(layer).bindTooltip(esc(c[0]),{permanent:true,direction:'bottom',className:'lbl',offset:[0,2]});
+  b.push(L.latLng(t),L.latLng(r.g))}
+ if(fit&&b.length){const top=$('top').offsetHeight+12,bot=document.querySelector('.sheet').offsetHeight+12;map.flyToBounds(L.latLngBounds(b),{paddingTopLeft:[40,top+30],paddingBottomRight:[40,bot+10],maxZoom:SAT?13:10,duration:reduce?0:.8})}}
+
+function countUp(el,to,ms){if(reduce){el.textContent=to;return}const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/ms);el.textContent=Math.round(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+function render(fresh){
+ if(!S)return;
+ const i=Math.min(S.i,4),c=C[S.q[i]],cur=S.res[i],t=TIERS[i];
+ $('score').innerHTML=`${total()} <small>/ 1000</small>`;
+ [...$('prog').children].forEach((el,k)=>{const r=S.res[k];el.style.setProperty('--w',r?Math.max(r.p,4)+'%':'0%');el.style.setProperty('--c',r?bandColor(r.p):'var(--acc)');el.className=k===i&&S.phase==='guess'?'now':''});
+ $('round').textContent=S.phase==='end'?'Partida concluída':`Cidade ${i+1} de 5`;
+ $('tier').textContent=`${TN[t]} ×${MULT[i]}`;$('tier').className='chip t'+t;
+ const fin=S.phase==='end';$('city').textContent=fin?MODES[S.mode]:c[0];$('uf').textContent=c[1];$('uf').hidden=fin;$('tier').hidden=fin;document.body.classList.remove('idle');
+ const go=$('go'),say=$('say');
+ if(S.phase==='guess'){
+  go.textContent='Confirmar';go.disabled=!S.g;
+  say.innerHTML=S.g?'<strong>Boa escolha?</strong>Arraste o pino para ajustar ou confirme.':'<strong>Onde fica?</strong>Toque no mapa para marcar.';
+  if(!S.g)clearGuess(),layer.clearLayers()}
+ else if(S.phase==='shown'){
+  go.textContent=S.i<4?'Próxima':'Ver resultado';go.disabled=false;
+  const where=cur.d<=0?'dentro do município':`${esc(fmtKm(cur.d))} da divisa`;
+  say.innerHTML=`<div class="res${fresh?' pop':''}"><div class="ring" style="--p:${cur.p};--c:${bandColor(cur.p)}"><span>${cur.p}%</span></div><div class="say"><strong>${verdict(cur.p)}</strong><span class="gain tnum">+<span id="gain">${fresh?0:cur.pts}</span> pts</span> · ${where}</div></div>`;
+  if(fresh)countUp($('gain'),cur.pts,600);
+  $('live').textContent=`${verdict(cur.p)} ${cur.p} por cento, ${cur.pts} pontos, ${where}.`;
+  drawResults(fresh)}
+ else{go.textContent='Ver resumo';go.disabled=false;say.innerHTML=`<strong>${total()} pontos</strong>Pinos claros: as cidades. Coral: seus palpites.`;drawResults(false)}
+ snap()}
+function snap(){window.claude?.hot?.snapshot?.(()=>S)}
+
+function showEnd(){
+ const t=total();$('endTitle').textContent=title(t);
+ $('endSub').textContent=S.mode==='dia'?`Desafio do dia · ${ddmm(S.day)}`:MODES[S.mode];
+ countUp($('endTotal'),t,900);
+ $('rows').innerHTML=S.res.map((r,k)=>{const c=C[r.c];return`<div class="row" style="--c:${bandColor(r.p)}"><span class="dot"></span><b>${esc(c[0])}<i>${esc(c[1])}</i></b><em class="tnum">${r.pts}</em><small class="tnum">${r.p}% × ${MULT[k]} · ${r.d<=0?'dentro do município':esc(fmtKm(r.d))}</small></div>`}).join('');
+ $('again').textContent=S.mode==='dia'?'Jogar partida livre':'Jogar de novo';
+ $('copied').textContent='';$('end').hidden=false;$('copy').focus({preventScroll:true})}
+function closeAll(){for(const id of['start','end','loading'])$(id).hidden=true}
+function showStart(){document.body.classList.add('idle');
+ const d=store.get('cade-dia3'),b=store.get('cade-best');
+ if(d&&d.day===today()){$('bDia').firstChild.textContent='Ver meu desafio de hoje';$('bDiaSub').textContent=`Você fez ${total(d)} pontos. Novas cidades amanhã.`}
+ $('best').textContent=b?`Seu recorde: ${b} pontos.`:'Dica: use dois dedos ou os botões + e − para aproximar o mapa.';
+ $('start').hidden=false;$('bDia').focus({preventScroll:true})}
+let toastT;function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
+function hintOnce(){if(store.get('cade-hint'))return;store.set('cade-hint',1);setTimeout(()=>toast('Use dois dedos para aproximar o mapa'),700)}
+
+$('go').onclick=()=>{if(!S)return;if(S.phase==='guess'&&S.g)confirmGuess();else if(S.phase==='shown')next();else showEnd()};
+$('bDia').onclick=()=>start('dia');$('bLivre').onclick=()=>start('livre');
+$('again').onclick=()=>start('livre');
+$('look').onclick=()=>{$('end').hidden=true;drawResults(true)};
+$('end').addEventListener('click',e=>{if(e.target.id==='end')$('end').hidden=true});
+$('copy').onclick=async()=>{const url=SAT?'\n'+location.origin+location.pathname:'';
+ const txt=`Rumos · ${S.mode==='dia'?'Desafio de '+ddmm(S.day):'Partida livre'}\n${S.res.map(r=>['','🟦','🟨','🟧','🟥'][band(r.p)]).join('')} ${total()}/1000${url}`;
+ try{await navigator.clipboard.writeText(txt);$('copied').textContent='Resultado copiado. Agora é só colar.'}catch(e){$('copied').textContent='Não deu para copiar. Selecione o texto: '+txt.replace(/\n/g,' ')}};
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&$('start').hidden&&$('end').hidden&&$('loading').hidden&&!$('go').disabled&&document.activeElement===document.body){e.preventDefault();$('go').click()}
+ if(e.key==='Escape'&&!$('end').hidden)$('end').hidden=true});
+
+async function load(){
+ $('retry').hidden=true;$('loadMsg').textContent='Carregando o mapa…';
+ if(!map){
+  map=L.map('map',{zoomSnap:.25,minZoom:3,maxZoom:SAT?17:10,maxBounds:[[-45,-95],[16,-20]],zoomControl:false});
+  L.control.zoom({position:'topright',zoomInTitle:'Aproximar',zoomOutTitle:'Afastar'}).addTo(map);
+  map.attributionControl.setPrefix(false);
+  L.imageOverlay(IMG,IMG_B,{attribution:SAT?'':'Relevo: Natural Earth'}).addTo(map);
+  if(SAT)L.tileLayer(SAT,{maxZoom:17,attribution:'Imagens: Esri, Maxar, Earthstar Geographics'}).addTo(map);
+  if(!SAT)map.getContainer().style.background='#7fb0d4';
+  map.fitBounds(BR);layer=L.layerGroup().addTo(map);
+  map.on('click',e=>setGuess(e.latlng))}
+ const res=await fetch('data.json');if(!res.ok)throw 0;
+ const total=+res.headers.get('content-length')||520000,rd=res.body.getReader();let got=0;const parts=[];
+ for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('loadBar').style.width=Math.min(100,got/total*100)+'%';$('loadMsg').textContent=`Carregando municípios… ${Math.round(got/1024)} KB`}
+ const D=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));C=D.c;
+ L.geoJSON(D.s,{interactive:false,style:{color:'#f1e3c8',weight:1,opacity:.6,fill:false}}).addTo(map)}
+function setTopH(){document.documentElement.style.setProperty('--top-h',$('top').offsetHeight+'px')}
+new ResizeObserver(setTopH).observe($('top'));
+function boot(saved){load().then(async()=>{$('loading').hidden=true;
+  if(saved&&Array.isArray(saved.q)&&saved.q.length===5&&Array.isArray(saved.res)&&saved.res.every(r=>'pts'in r)){S=saved;for(const u of new Set(S.q.map(i=>C[i][1])))try{await loadUF(u)}catch(e){}if(S.g){const g=S.g;S.g=null;setGuess({lat:g[0],lng:g[1]})}render(S.phase!=='guess');if(S.phase==='end')showEnd()}
+  else showStart()})
+ .catch(()=>{$('loadMsg').textContent='Não foi possível carregar o mapa. Verifique sua conexão e tente de novo.';$('retry').hidden=false})}
+$('retry').onclick=()=>boot(null);
+window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d)):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
