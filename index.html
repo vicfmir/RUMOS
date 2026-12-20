@@ -347,7 +347,7 @@ function pickUF(uf,day){const r=rng('rumos-ufc-'+day+uf);
  const all=C.map((c,i)=>i).filter(i=>C[i][1]===uf).sort((a,b)=>C[b][6]-C[a][6]),n=all.length;
  const e=Math.max(3,Math.round(n*.04)),m=Math.max(e+3,Math.round(n*.2)),h=Math.max(m+3,Math.round(n*.5));
  const fam=all.filter(i=>C[i][4]===1);
- const pools={1:[...new Set([...all.slice(0,e),...fam])],2:all.slice(e,m).filter(i=>C[i][4]!==1),3:all.slice(m,h).filter(i=>C[i][4]!==1)};
+ const pools={1:[...new Set([...all.slice(0,e),...fam])],2:all.slice(e,m).filter(i=>C[i][4]!==1),3:all.slice(m,h).filter(i=>C[i][4]!==1&&!C[i][7])};
  const out=[];for(const t of TIERS){const pool=pools[t].length?pools[t]:all;let i,g=0;do i=pool[Math.floor(r()*pool.length)];while(out.includes(i)&&++g<50);out.push(i)}
  return out}
 const CAPS=['Rio Branco','Maceió','Macapá','Manaus','Salvador','Fortaleza','Brasília','Vitória','Goiânia','São Luís','Cuiabá','Campo Grande','Belo Horizonte','Belém','João Pessoa','Curitiba','Recife','Teresina','Rio de Janeiro','Natal','Porto Alegre','Porto Velho','Boa Vista','Florianópolis','São Paulo','Aracaju','Palmas'];
