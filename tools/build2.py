@@ -21,7 +21,7 @@ for r in rows:
     uf=UF[int(r['codigo_uf'])];p=pop.get(r['codigo_ibge'],0)
     t=1 if (r['capital']=='1' or p>=300000 or (r['nome'],uf) in famous) else 2 if p>=60000 else 3
     cnt[t]+=1
-    out.append([r['nome'],uf,round(float(r['latitude']),4),round(float(r['longitude']),4),t,int(r['codigo_ibge'])])
+    out.append([r['nome'],uf,round(float(r['latitude']),4),round(float(r['longitude']),4),t,int(r['codigo_ibge']),p])
 print('tiers',cnt,file=sys.stderr)
 os.makedirs('/home/user/maptap/mun',exist_ok=True)
 tot=0;miss=0
