@@ -215,14 +215,45 @@ function km(a,b){const r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,s=Math.si
 /* frases para dar escala à distância */
 const nf=n=>n.toLocaleString('pt-BR');
 function approx(n){if(n<10)return(Math.round(n*10)/10).toLocaleString('pt-BR');const m=10**(Math.floor(Math.log10(n))-1);return nf(Math.round(n/m)*m)}
-function dur(h){if(h<1)return`${Math.max(1,Math.round(h*6)*10)} minutos`;if(h<48){const r=Math.round(h);return r===1?'1 hora':`${r} horas`}const d=Math.round(h/24);return d===1?'1 dia':`${nf(d)} dias`}
-function funny(d,seed){const m=d*1000;let o;
- if(d<=0)o=['Nem precisa de GPS: você está dentro.','Em cheio. Já pode pedir um cafezinho na padaria da praça.','Acertou em casa. O prefeito manda lembranças.'];
- else if(d<3)o=[`São ${approx(m/105)} campos de futebol de distância.`,`Dá ${approx(m/50)} piscinas olímpicas enfileiradas.`,`Uma caminhada de ${dur(d/5)}.`];
- else if(d<60)o=[`Uma caminhada de ${dur(d/5)}.`,`São ${approx(m/105)} campos de futebol enfileirados.`,`Dá ${approx(m/50)} piscinas olímpicas, uma atrás da outra.`,`São ${approx(d/13.3)} pontes Rio-Niterói.`];
- else if(d<400)o=[`São ${approx(d/42.195)} maratonas seguidas.`,`Uma caminhada de ${dur(d/5)}, sem parar.`,`Dá ${dur(d/80)} de carro na estrada.`,`São ${approx(d/13.3)} pontes Rio-Niterói enfileiradas.`];
- else o=[`Dá ${dur(d/80)} de carro, sem parar nem para o pão de queijo.`,`São ${approx(d/42.195)} maratonas. Bom treino!`,`Uma caminhada de ${dur(d/5)}.`,`Quase ${approx(d/360)} vezes a distância entre Rio e São Paulo.`];
- return o[seed%o.length]}
+function dur(h){if(h<1){const mi=h<1/6?Math.max(1,Math.round(h*60)):Math.round(h*6)*10;return mi===1?'1 minuto':`${mi} minutos`}if(h<48){const r=Math.round(h);return r===1?'1 hora':`${r} horas`}const d=Math.round(h/24);return d===1?'1 dia':`${nf(d)} dias`}
+const q=(x,one,many)=>{const v=x<10?Math.max(1,Math.round(x)):x;return`${x<10?v:approx(x)} ${v===1?one:many}`};
+const qv=x=>`${approx(x)} ${x<1.05?'vez':'vezes'}`;
+const pc=(d,t)=>Math.max(1,Math.round(d/t*100))+'%';
+/* [de km, até km, frase]. Medidas: campo 105 m, piscina olímpica 50 m, Cristo Redentor 38 m,
+   ônibus 12 m, Sapucaí 700 m, praia de Copacabana 4 km, Av. Paulista 2,8 km, ponte Rio-Niterói 13,3 km,
+   São Silvestre 15 km, maratona 42,195 km, Rio–SP 360 km e Brasília–SP 870 km em linha reta,
+   Oiapoque ao Chuí cerca de 4.400 km, rio Amazonas 6.992 km. Velocidades: a pé 5, bicicleta 15,
+   carro 80, avião 800 e preguiça 0,24 km/h. */
+const FUN=[
+ [0,5,d=>`São ${q(d*1000/105,'campo','campos')} de futebol de distância.`],
+ [0,5,d=>`Dá ${q(d*1000/50,'piscina olímpica','piscinas olímpicas')}, uma atrás da outra.`],
+ [0,3,d=>`São ${q(d*1000/38,'Cristo Redentor deitado','Cristos Redentores deitados')} em fila.`],
+ [0,6,d=>`São ${q(d*1000/12,'ônibus','ônibus')} enfileirados no trânsito.`],
+ [0,2,d=>`Dá para ir a pé em ${dur(d/5)}. Quase vizinho!`],
+ [0.7,15,d=>`É como desfilar ${qv(d/0.7)} a Sapucaí inteira.`],
+ [4,40,d=>`Dá ${q(d/4,'praia de Copacabana','praias de Copacabana')} em fila.`],
+ [2.8,30,d=>`São ${q(d/2.8,'avenida Paulista','avenidas Paulistas')} de ponta a ponta.`],
+ [3,80,d=>`Uma caminhada de ${dur(d/5)}.`],
+ [20,150,d=>`São ${q(d/13.3,'ponte Rio-Niterói','pontes Rio-Niterói')} enfileiradas.`],
+ [5,120,d=>`De bicicleta, dá ${dur(d/15)} pedalando.`],
+ [15,200,d=>`Dá ${q(d/15,'corrida de São Silvestre','corridas de São Silvestre')}.`],
+ [63,400,d=>`São ${q(d/42.195,'maratona','maratonas')} seguidas.`],
+ [20,500,d=>`Dá ${dur(d/80)} de carro na estrada.`],
+ [10,400,d=>`Uma preguiça levaria ${dur(d/0.24)} para chegar lá.`],
+ [100,1500,d=>`Dá ${dur(d/80)} de carro, sem parar nem para o pão de queijo.`],
+ [100,3000,d=>`A pé, seriam ${dur(d/5)} de caminhada. Leve protetor solar.`],
+ [360,2500,d=>`Dá ${qv(d/360)} a distância entre Rio e São Paulo.`],
+ [300,6000,d=>`Daria ${dur(d/800)} de avião. Aperte o cinto!`],
+ [200,6000,d=>`Seriam ${q(d/42.195,'maratona','maratonas')}. Bom treino!`],
+ [400,6000,d=>`Uma preguiça levaria ${q(d/0.24/24/30,'mês','meses')} para chegar.`],
+ [400,6000,d=>`É ${pc(d,4400)} do caminho do Oiapoque ao Chuí.`],
+ [870,6000,d=>`Dá ${qv(d/870)} a distância entre Brasília e São Paulo.`],
+ [1000,8000,d=>`Dá ${pc(d,6992)} do rio Amazonas inteiro.`],
+ [600,6000,d=>`Pedalando sem parar, ${dur(d/15)} de bicicleta.`]];
+const IN=['Nem precisa de GPS: você está dentro.','Em cheio. Já pode pedir um cafezinho na padaria da praça.','Acertou em casa. O prefeito manda lembranças.','Na mosca! Dá para ir de chinelo.','Você mora aí ou foi pura intuição?','Bem no município. Pode tocar a campainha.'];
+function funny(d,seed){const h=Math.abs(Math.imul(seed+1,2654435761))>>>0;
+ if(d<=0)return IN[h%IN.length];
+ const o=FUN.filter(f=>d>=f[0]&&d<f[1]);return o.length?o[h%o.length][2](d):`São ${fmtKm(d)} de distância.`}
 const habs=p=>p?`${nf(p)} habitantes`:'';
 const pct=d=>d<=0?100:Math.round(100*Math.exp(-d/700));
 async function loadUF(uf){if(polys['_'+uf])return;const r=await fetch('mun/'+uf+'.json');if(!r.ok)throw 0;Object.assign(polys,await r.json());polys['_'+uf]=1}
@@ -281,9 +312,9 @@ function render(fresh){
  else if(S.phase==='shown'){
   go.textContent=S.i<4?'Próxima':'Ver resultado';go.disabled=false;
   const where=cur.d<=0?'dentro do município':`${esc(fmtKm(cur.d))} da divisa`;
-  say.innerHTML=`<div class="res${fresh?' pop':''}"><div class="ring" style="--p:${cur.p};--c:${bandColor(cur.p)}"><span>${cur.p}%</span></div><div class="say"><strong>${verdict(cur.p)}</strong><span class="gain tnum">+<span id="gain">${fresh?0:cur.pts}</span> pts</span> · ${where}<span class="fun">${esc(funny(cur.d,cur.c))}</span></div></div>`;
+  say.innerHTML=`<div class="res${fresh?' pop':''}"><div class="ring" style="--p:${cur.p};--c:${bandColor(cur.p)}"><span>${cur.p}%</span></div><div class="say"><strong>${verdict(cur.p)}</strong><span class="gain tnum">+<span id="gain">${fresh?0:cur.pts}</span> pts</span> · ${where}<span class="fun">${esc(funny(cur.d,cur.c*31+i))}</span></div></div>`;
   if(fresh)countUp($('gain'),cur.pts,600);
-  $('live').textContent=`${verdict(cur.p)} ${cur.p} por cento, ${cur.pts} pontos, ${where}. ${funny(cur.d,cur.c)} ${habs(c[6])}.`;
+  $('live').textContent=`${verdict(cur.p)} ${cur.p} por cento, ${cur.pts} pontos, ${where}. ${funny(cur.d,cur.c*31+i)} ${habs(c[6])}.`;
   drawResults(fresh)}
  else{go.textContent='Ver resumo';go.disabled=false;say.innerHTML=`<strong>${total()} pontos</strong>Pinos claros: as cidades. Coral: seus palpites.`;drawResults(false)}
  snap()}
@@ -322,7 +353,7 @@ async function load(){
   map=L.map('map',{zoomSnap:.25,minZoom:3,maxZoom:SAT?17:10,maxBounds:[[-45,-95],[16,-20]],zoomControl:false});
   L.control.zoom({position:'topright',zoomInTitle:'Aproximar',zoomOutTitle:'Afastar'}).addTo(map);
   map.attributionControl.setPrefix(false);
-  L.imageOverlay(IMG,IMG_B,{attribution:SAT?'':'Relevo: Natural Earth'}).addTo(map);
+  if(!SAT)L.imageOverlay(IMG,IMG_B,{attribution:'Relevo: Natural Earth'}).addTo(map);
   if(SAT)L.tileLayer(SAT,{maxZoom:17,attribution:'Imagens: Esri, Maxar, Earthstar Geographics'}).addTo(map);
   if(!SAT)map.getContainer().style.background='#7fb0d4';
   map.fitBounds(BR);layer=L.layerGroup().addTo(map);
