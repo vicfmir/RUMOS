@@ -6,6 +6,8 @@ famous=set()
 for line in open('/tmp/build/cities.txt',encoding='utf-8'):
     line=line.strip()
     if line: famous.add(tuple(line.split('|')))
+names={(r['nome'],UF[int(r['codigo_uf'])]) for r in rows}
+print('MISSING',[f for f in famous if f not in names],file=sys.stderr)
 famous.add(("Sant'Ana do Livramento",'RS'))
 def dp(pts,eps):
     if len(pts)<3: return pts
@@ -19,7 +21,7 @@ def dp(pts,eps):
 out=[];cnt=[0,0,0,0]
 for r in rows:
     uf=UF[int(r['codigo_uf'])];p=pop.get(r['codigo_ibge'],0)
-    t=1 if (r['capital']=='1' or p>=300000 or (r['nome'],uf) in famous) else 2 if p>=60000 else 3
+    t=1 if (r['capital']=='1' or p>=300000 or (r['nome'],uf) in famous) else 2 if p>=60000 else 3 if p>=25000 else 0
     cnt[t]+=1
     out.append([r['nome'],uf,round(float(r['latitude']),4),round(float(r['longitude']),4),t,int(r['codigo_ibge']),p])
 print('tiers',cnt,file=sys.stderr)

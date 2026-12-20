@@ -1,143 +1,206 @@
-Guarulhos|SP
-Campinas|SP
-São Bernardo do Campo|SP
-Santo André|SP
-Osasco|SP
-Ribeirão Preto|SP
-Sorocaba|SP
-São José dos Campos|SP
-Santos|SP
-São José do Rio Preto|SP
-Bauru|SP
-Piracicaba|SP
-Jundiaí|SP
-Presidente Prudente|SP
-Marília|SP
-Araraquara|SP
-São Carlos|SP
-Franca|SP
-Taubaté|SP
-Guarujá|SP
-Ubatuba|SP
-Campos do Jordão|SP
-Barretos|SP
-Aparecida|SP
-Araçatuba|SP
-Botucatu|SP
-Registro|SP
-Duque de Caxias|RJ
-Nova Iguaçu|RJ
-Niterói|RJ
-Petrópolis|RJ
-Campos dos Goytacazes|RJ
-Volta Redonda|RJ
-Angra dos Reis|RJ
-Paraty|RJ
-Cabo Frio|RJ
-Armação dos Búzios|RJ
-Macaé|RJ
-Teresópolis|RJ
-Nova Friburgo|RJ
-Uberlândia|MG
-Contagem|MG
-Juiz de Fora|MG
-Montes Claros|MG
-Uberaba|MG
-Governador Valadares|MG
-Ipatinga|MG
-Divinópolis|MG
-Poços de Caldas|MG
-Ouro Preto|MG
-Diamantina|MG
-Tiradentes|MG
-Varginha|MG
-Patos de Minas|MG
-Teófilo Otoni|MG
-Pouso Alegre|MG
-Vila Velha|ES
-Serra|ES
-Cachoeiro de Itapemirim|ES
-Guarapari|ES
-Linhares|ES
-Londrina|PR
-Maringá|PR
-Ponta Grossa|PR
-Cascavel|PR
-Foz do Iguaçu|PR
-Guarapuava|PR
-Paranaguá|PR
-Joinville|SC
-Blumenau|SC
-Chapecó|SC
-Criciúma|SC
-Itajaí|SC
-Balneário Camboriú|SC
-Lages|SC
-Caxias do Sul|RS
-Pelotas|RS
-Santa Maria|RS
-Passo Fundo|RS
-Gramado|RS
-Uruguaiana|RS
-Rio Grande|RS
-Bento Gonçalves|RS
-Santana do Livramento|RS
-Feira de Santana|BA
-Vitória da Conquista|BA
-Ilhéus|BA
-Itabuna|BA
-Porto Seguro|BA
-Juazeiro|BA
-Barreiras|BA
-Lençóis|BA
-Jequié|BA
-Petrolina|PE
-Caruaru|PE
-Olinda|PE
-Jaboatão dos Guararapes|PE
-Garanhuns|PE
-Fernando de Noronha|PE
-Juazeiro do Norte|CE
-Sobral|CE
-Caucaia|CE
-Crato|CE
-Jijoca de Jericoacoara|CE
-Mossoró|RN
-Campina Grande|PB
-Patos|PB
-Arapiraca|AL
-Parnaíba|PI
-Picos|PI
-Imperatriz|MA
-Caxias|MA
-Barreirinhas|MA
-Santarém|PA
-Marabá|PA
 Altamira|PA
-Parauapebas|PA
-Castanhal|PA
-Parintins|AM
-Tabatinga|AM
-Itacoatiara|AM
-São Gabriel da Cachoeira|AM
-Ji-Paraná|RO
-Vilhena|RO
-Cruzeiro do Sul|AC
-Araguaína|TO
-Gurupi|TO
-Oiapoque|AP
-Pacaraima|RR
+Alto Paraíso de Goiás|GO
+Angra dos Reis|RJ
 Anápolis|GO
 Aparecida de Goiânia|GO
-Rio Verde|GO
-Caldas Novas|GO
-Pirenópolis|GO
-Rondonópolis|MT
-Sinop|MT
-Cáceres|MT
+Aparecida|SP
+Aracati|CE
+Araguaína|TO
+Arapiraca|AL
+Araraquara|SP
+Araçatuba|SP
+Armação dos Búzios|RJ
+Arraial do Cabo|RJ
+Balneário Camboriú|SC
 Barra do Garças|MT
-Dourados|MS
-Corumbá|MS
-Três Lagoas|MS
+Barreiras|BA
+Barreirinhas|MA
+Barretos|SP
+Bauru|SP
+Bento Gonçalves|RS
+Blumenau|SC
+Bombinhas|SC
 Bonito|MS
+Botucatu|SP
+Brotas|SP
+Brumadinho|MG
+Cabo Frio|RJ
+Cachoeiro de Itapemirim|ES
+Cairu|BA
+Caldas Novas|GO
+Campina Grande|PB
+Campinas|SP
+Campos do Jordão|SP
+Campos dos Goytacazes|RJ
+Cananéia|SP
+Canela|RS
+Canindé de São Francisco|SE
+Canindé|CE
+Capitólio|MG
+Carolina|MA
+Carrancas|MG
+Caruaru|PE
+Cascavel|PR
+Castanhal|PA
+Caucaia|CE
+Cavalcante|GO
+Caxias do Sul|RS
+Caxias|MA
+Chapada dos Guimarães|MT
+Chapecó|SC
+Chuí|RS
+Congonhas|MG
+Contagem|MG
+Corumbá|MS
+Crato|CE
+Criciúma|SC
+Cruzeiro do Sul|AC
+Cáceres|MT
+Diamantina|MG
+Divinópolis|MG
+Dourados|MS
+Duque de Caxias|RJ
+Embu das Artes|SP
+Feira de Santana|BA
+Fernando de Noronha|PE
+Foz do Iguaçu|PR
+Franca|SP
+Garanhuns|PE
+Garopaba|SC
+Goiás|GO
+Governador Valadares|MG
+Gramado|RS
+Guarapari|ES
+Guarapuava|PR
+Guarujá|SP
+Guarulhos|SP
+Gurupi|TO
+Holambra|SP
+Iguape|SP
+Ilhabela|SP
+Ilhéus|BA
+Imperatriz|MA
+Ipatinga|MG
+Ipojuca|PE
+Itabuna|BA
+Itacaré|BA
+Itacoatiara|AM
+Itajaí|SC
+Itatiaia|RJ
+Itu|SP
+Jaboatão dos Guararapes|PE
+Jequié|BA
+Ji-Paraná|RO
+Jijoca de Jericoacoara|CE
+Joinville|SC
+Juazeiro do Norte|CE
+Juazeiro|BA
+Juiz de Fora|MG
+Jundiaí|SP
+Lages|SC
+Laranjeiras|SE
+Lençóis|BA
+Linhares|ES
+Londrina|PR
+Luís Correia|PI
+Macaé|RJ
+Marabá|PA
+Maragogi|AL
+Maraú|BA
+Mariana|MG
+Maringá|PR
+Marília|SP
+Mata de São João|BA
+Monte Sião|MG
+Montes Claros|MG
+Morretes|PR
+Mossoró|RN
+Mucugê|BA
+Niterói|RJ
+Nobres|MT
+Nova Friburgo|RJ
+Nova Iguaçu|RJ
+Nova Petrópolis|RS
+Novo Airão|AM
+Oiapoque|AP
+Olinda|PE
+Olímpia|SP
+Osasco|SP
+Ouro Preto|MG
+Pacaraima|RR
+Paranaguá|PR
+Paraty|RJ
+Parauapebas|PA
+Parintins|AM
+Parnaíba|PI
+Passo Fundo|RS
+Patos de Minas|MG
+Patos|PB
+Paulo Afonso|BA
+Pelotas|RS
+Penedo|AL
+Penha|SC
+Petrolina|PE
+Petrópolis|RJ
+Picos|PI
+Piracicaba|SP
+Pirenópolis|GO
+Pomerode|SC
+Ponta Grossa|PR
 Ponta Porã|MS
+Porto Seguro|BA
+Pouso Alegre|MG
+Poços de Caldas|MG
+Presidente Figueiredo|AM
+Presidente Prudente|SP
+Registro|SP
+Ribeirão Preto|SP
+Rio Grande|RS
+Rio Verde|GO
+Rondonópolis|MT
+Sabará|MG
+Salinópolis|PA
+Santa Maria|RS
+Santana do Livramento|RS
+Santarém|PA
+Santo Amaro do Maranhão|MA
+Santo André|SP
+Santos|SP
+Saquarema|RJ
+Serra|ES
+Sinop|MT
+Sobral|CE
+Sorocaba|SP
+Soure|PA
+São Bernardo do Campo|SP
+São Carlos|SP
+São Gabriel da Cachoeira|AM
+São Joaquim|SC
+São José do Rio Preto|SP
+São José dos Campos|SP
+São João del Rei|MG
+São Luiz do Paraitinga|SP
+São Miguel dos Milagres|AL
+São Raimundo Nonato|PI
+São Sebastião|SP
+São Thomé das Letras|MG
+Tabatinga|AM
+Tamandaré|PE
+Taubaté|SP
+Teresópolis|RJ
+Teófilo Otoni|MG
+Tibau do Sul|RN
+Tiradentes|MG
+Torres|RS
+Três Lagoas|MS
+Ubatuba|SP
+Uberaba|MG
+Uberlândia|MG
+Urubici|SC
+Uruguaiana|RS
+Varginha|MG
+Vila Velha|ES
+Vilhena|RO
+Vitória da Conquista|BA
+Volta Redonda|RJ
+Xique-Xique|BA
