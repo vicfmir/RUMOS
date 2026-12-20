@@ -520,9 +520,14 @@ new ResizeObserver(setTopH).observe($('top'));
 function boot(saved){load().then(async()=>{$('loading').hidden=true;
   if(saved&&saved.mode!=='livre'&&saved.day!==today()&&saved.phase!=='end')saved=null;
   if(saved&&Array.isArray(saved.q)&&saved.q.length===5&&Array.isArray(saved.res)&&saved.res.every(r=>'pts'in r)){S=saved;for(const u of new Set(S.q.map(i=>C[i][1])))try{await loadUF(u)}catch(e){}if(S.g){const g=S.g;S.g=null;setGuess({lat:g[0],lng:g[1]})}render(S.phase!=='guess');if(S.phase==='end')showEnd()}
-  else{const v=readInvite();v?showInvite(v):showStart()}})
+  else{const v=readInvite();v?showInvite(v):showStart()}
+  if(location.hash==='#reset')resetLocal()})
  .catch(()=>{$('loadMsg').textContent='Não foi possível carregar o mapa. Verifique sua conexão e tente de novo.';$('retry').hidden=false})}
 $('retry').onclick=()=>boot(null);
+/* #reset no endereço apaga o progresso salvo neste aparelho (para testes) */
+function resetLocal(){try{Object.keys(localStorage).filter(k=>/^(cade|rumos)-/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+ history.replaceState(null,'',location.pathname+location.search);showStart();toast('Progresso deste aparelho apagado')}
+addEventListener('hashchange',()=>{if(location.hash==='#reset'&&C.length)resetLocal()});
 /* virada do dia: novas cidades à meia-noite */
 let curDay=today();
 function dayCheck(){if(today()===curDay||!C.length)return;curDay=today();
