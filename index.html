@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rumos</title>
-<meta name="claude:search" content="Rumos é um jogo de geografia em que você toca num mapa de satélite do Brasil para achar cidades. São 5 cidades por partida, de fáceis a difíceis, com multiplicador de pontos e total de até 1000. Marcar dentro do município vale 100%. Tem desafio do dia e resultado para copiar e compartilhar, no estilo de jogos de adivinhar locais no mapa.">
+<title>rumo</title>
+<meta name="claude:search" content="rumo é um jogo de geografia em que você toca num mapa de satélite do Brasil para achar cidades. São 5 cidades por partida, de fáceis a difíceis, com multiplicador de pontos e total de até 1000. Marcar dentro do município vale 100%. Tem desafio do dia e resultado para copiar e compartilhar, no estilo de jogos de adivinhar locais no mapa.">
 <meta name="theme-color" content="#0e343d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-16 -42 32 44%22%3E%3Cpath d=%22M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z%22 fill=%22%23ff7a59%22/%3E%3Cpath d=%22M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z%22 fill=%22%23fbf5ea%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -14,7 +14,7 @@
 /* Tokens (escala Tailwind): espaço 4/8/12/16/24px, raios 8/12/16/24px.
    Visual: vidro verde-escuro sobre o satélite, amarelo como ação principal. */
 :root{color-scheme:dark;
- /* Rumos: terras do Brasil. Azul-petróleo (mar e rios), terracota (barro e telhado), areia (praia e cerrado), coral para a diversão. */
+ /* rumo: terras do Brasil. Azul-petróleo (mar e rios), terracota (barro e telhado), areia (praia e cerrado), coral para a diversão. */
  --glass:rgba(14,52,61,.88);--solid:#0e343d;--raise:#174651;--line:rgba(241,227,200,.16);
  --ink:#fbf5ea;--muted:#b9c9c6;--acc:#ff7a59;--acc-ink:#2a0d05;--sand:#f1e3c8;--terra:#c8553d;
  --easy:#8fd6c6;--mid:#f1d3a1;--hard:#ef8a6b;
@@ -45,7 +45,24 @@ button.ghost{background:rgba(255,255,255,.08);color:var(--ink);box-shadow:inset 
 .qcard{pointer-events:auto;max-width:560px;margin:0 auto;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:12px 16px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .brand{display:flex;align-items:center;gap:8px;font:800 16px/1 "Baloo 2",system-ui,sans-serif;letter-spacing:-.01em}
 .brand svg{flex:none}
-.brand b{flex:1}
+.brand b{flex:1}.brand b span{color:var(--acc)}
+.menu{flex:none;width:36px;height:36px;min-height:36px;padding:0;margin:-6px 0 -6px -6px;border-radius:10px;background:transparent;color:var(--ink);display:grid;place-items:center}
+.drawer{position:fixed;z-index:1200;inset:0;display:flex}
+.drawer[hidden]{display:none!important}
+.drawer .back{flex:1;background:rgba(5,15,11,.55)}
+.drawer nav{order:-1;width:min(320px,86vw);height:100%;background:var(--solid);border-right:1px solid var(--line);padding:calc(16px + var(--safe-t)) 16px 16px;overflow:auto;animation:slide .2s ease-out;display:flex;flex-direction:column;gap:8px}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:none}}
+.drawer h2{margin:0 0 8px;font:800 26px/1 "Baloo 2",system-ui,sans-serif}.drawer h2 span{color:var(--acc)}
+.drawer nav button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:10px 14px;min-height:60px;text-align:left;line-height:1.2;background:var(--raise);color:var(--ink)}
+.drawer nav button span{font-weight:600;font-size:13px;color:var(--muted)}
+.drawer nav button.cur{box-shadow:inset 0 0 0 2px var(--acc)}
+.howto{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+.howto li{display:flex;gap:12px;align-items:flex-start;color:var(--ink)}
+.howto b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--acc-ink);font-weight:800}
+.more{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.more h3{margin:0 0 10px;font:800 18px/1.1 "Baloo 2",system-ui,sans-serif}
+.more .stack button{min-height:56px}
+body.treino .prog,body.treino #score{display:none}
 .score{font:800 16px/1 Nunito,sans-serif;color:var(--acc)}
 .score small{color:var(--muted);font-weight:700}
 .prog{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0 10px}
@@ -161,7 +178,7 @@ a.btn svg{flex:none}
 <div id="map" role="application" aria-label="Mapa de satélite do Brasil sem nomes de cidades nem divisas. Toque para marcar seu palpite."></div>
 
 <div class="top" id="top"><div class="qcard">
- <div class="brand"><svg width="18" height="24" viewBox="-15 -40 30 40" aria-hidden="true"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="#ff7a59"/><path d="M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z" fill="#fbf5ea"/></svg><b>Rumos</b><span class="score tnum" id="score">0 <small>/ 1000</small></span></div>
+ <div class="brand"><button class="menu" id="menuBtn" aria-label="Abrir menu de modos" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><svg width="18" height="24" viewBox="-15 -40 30 40" aria-hidden="true"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="#ff7a59"/><path d="M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z" fill="#fbf5ea"/></svg><b>rumo</b><span class="score tnum" id="score">0 <small>/ 1000</small></span></div>
  <div class="prog" id="prog" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
  <div class="meta"><span id="round">Cidade 1 de 5</span><span class="chip" id="tier">Fácil ×1</span></div>
  <div class="city"><h2 id="city">Carregando…</h2><span class="uf" id="uf" hidden></span></div>
@@ -177,16 +194,16 @@ a.btn svg{flex:none}
 
 <div class="ov" id="start" hidden><div class="card"><div class="tiles" aria-hidden="true"></div>
  <svg width="30" height="40" viewBox="-15 -40 30 40" aria-hidden="true"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="#ff7a59"/><path d="M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z" fill="#fbf5ea"/></svg>
- <h1>Rumos</h1>
+ <h1>rumo</h1>
  <p class="tag">Ache cidades do Brasil no mapa</p>
- <p>São 5 cidades por partida, cada vez mais difíceis. Marcar dentro do município vale 100%. Quanto mais longe, menos pontos.</p>
+ <ol class="howto">
+  <li><b>1</b><span>Aparece o nome de uma cidade. Toque no mapa onde você acha que ela fica.</span></li>
+  <li><b>2</b><span>Marcar dentro do município vale 100%. Quanto mais longe, menos pontos.</span></li>
+  <li><b>3</b><span>São 5 cidades por dia, cada vez mais difíceis e valendo mais.</span></li>
+ </ol>
  <div class="ladder" aria-label="As cidades ficam mais difíceis e valem mais a cada rodada"><div><b>×1</b>Fácil</div><div><b>×1</b>Fácil</div><div class="t2"><b>×2</b>Média</div><div class="t3"><b>×3</b>Difícil</div><div class="t3"><b>×3</b>Difícil</div></div>
- <div class="stack">
-  <button id="bDia">Brasil do dia<span id="bDiaSub">As mesmas 5 cidades para todo mundo hoje</span></button>
-  <button id="bUf" class="alt">Estado do dia<span id="bUfSub">5 cidades de um estado sorteado</span></button>
-  <button id="bMake" class="alt">Desafiar amigos<span>Escolha 5 cidades e mande o link</span></button>
-  <button id="bLivre" class="ghost">Treino<span>Cidades sorteadas, sem limite de partidas</span></button>
- </div>
+ <div class="stack"><button id="bDia">Iniciar<span id="bDiaSub">Desafio diário - Brasil: as mesmas 5 cidades para todo mundo</span></button></div>
+ <button class="ghost" id="bMore" style="width:100%;margin-top:8px">Ver outros modos</button>
  <p class="fine" id="best"></p>
 </div></div>
 
@@ -200,11 +217,10 @@ a.btn svg{flex:none}
   <button id="copy" class="wide">Copiar resultado</button>
   <a id="wa" class="btn wa" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>WhatsApp</a>
   <a id="xx" class="btn xx" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M18.2 2h3.4l-7.4 8.5L23 22h-6.8l-5.3-7-6.1 7H1.4l7.9-9L1 2h7l4.8 6.4zm-1.2 18h1.9L7.1 3.9H5.1z"/></svg>Postar no X</a>
-  <button id="look" class="ghost">Ver no mapa</button>
-  <button id="again" class="ghost">Treinar</button>
-  <button id="home" class="ghost wide">Voltar ao início</button>
+  <button id="look" class="ghost wide">Ver no mapa</button>
  </div>
  <p id="copied" aria-live="polite"></p>
+ <div class="more"><h3>Outros modos</h3><div class="stack" id="moreModes"></div></div>
 </div></div>
 
 <div class="ov" id="make" hidden><div class="card">
@@ -239,6 +255,12 @@ a.btn svg{flex:none}
  <div class="stack"><button id="invGo">Aceitar desafio</button><button class="ghost" data-home>Ir para o início</button></div>
 </div></div>
 
+<div class="drawer" id="drawer" hidden><nav aria-label="Modos de jogo">
+ <h2>rumo</h2>
+ <div id="drawerList" class="stack"></div>
+ <button class="ghost" id="dHelp">Como jogar<span>Ver as regras de novo</span></button>
+</nav><div class="back" id="drawerBack"></div></div>
+
 <div class="ov" id="loading"><div class="loadbox">
  <svg width="30" height="40" viewBox="-15 -40 30 40" aria-hidden="true"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="#ff7a59"/><path d="M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z" fill="#fbf5ea"/></svg>
  <p id="loadMsg">Carregando o mapa…</p><div class="bar"><div id="loadBar"></div></div>
@@ -251,15 +273,16 @@ a.btn svg{flex:none}
 const $=i=>document.getElementById(i);
 /* Fundo: satélite (Esri World Imagery) no site próprio; dentro do Claude a página não pode
    buscar imagens de fora, então usa a imagem de relevo embutida (brasil.jpg). */
-const SAT=/github\.io$|^localhost$|^127\./.test(location.hostname)?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':null;
+/* satélite em qualquer domínio próprio (github.io hoje, domínio novo depois); só a prévia dentro do Claude usa o relevo */
+const SAT=!/claude|anthropic/.test(location.hostname)?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':null;
 const IMG='brasil.jpg',IMG_B=[[-35,-75],[6,-32]],BR=[[-33.8,-74],[5.3,-34.8]];
 const MULT=[1,1,2,3,3],TIERS=[1,1,2,3,3],TN={1:'Fácil',2:'Média',3:'Difícil'};
-const SITE='https://vicfmir.github.io/rumos/';
+const SITE='https://vicfmir.github.io/RUMOS/';
 /* Ranking dos desafios (Supabase). Preencha com a URL do projeto e a chave anon (pública). */
 const RANK={url:'',key:''};
-const MODES={dia:{n:'Brasil do dia',key:'cade-dia3'},uf:{n:'Estado do dia',key:'rumos-uf'},amigo:{n:'Desafio'},livre:{n:'Treino'}};
+const MODES={dia:{n:'Desafio diário - Brasil',key:'cade-dia3'},uf:{n:'Desafio diário - Estado',key:'rumos-uf'},amigo:{n:'Desafio'},livre:{n:'Treino'}};
 const UFN={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
-const mname=s=>s.mode==='uf'?`Estado do dia · ${UFN[s.uf]}`:s.mode==='amigo'?`Desafio de ${s.who}`:MODES[s.mode].n;
+const mname=s=>s.mode==='uf'?`Desafio diário - ${UFN[s.uf]}`:s.mode==='amigo'?`Desafio de ${s.who}`:MODES[s.mode].n;
 const skey=s=>s.mode==='amigo'?'rumos-ch-'+s.code:MODES[s.mode].key;
 const daily=s=>s.mode!=='livre';
 /* api.whatsapp.com direto: o wa.me redireciona e estraga os emojis no Android */
@@ -269,7 +292,7 @@ const longDate=d=>{const[y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x
 const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let C=[],S=null,map,layer,guessM=null,UFS=[],BYCODE=new Map();
 const polys={};
-const BRAND='Rumos';const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BRAND='rumo';const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const ddmm=s=>s.split('-').reverse().slice(0,2).join('/');
@@ -366,11 +389,14 @@ const CAPS=['Rio Branco','Maceió','Macapá','Manaus','Salvador','Fortaleza','Br
 const isCap=i=>CAPS.includes(C[i][0]);
 function ufBox(uf){let a=90,b=-90,c=180,d=-180;for(const x of C)if(x[1]===uf){a=Math.min(a,x[2]);b=Math.max(b,x[2]);c=Math.min(c,x[3]);d=Math.max(d,x[3])}return[[a,c],[b,d]]}
 const total=s=>(s||S).res.reduce((a,r)=>a+r.pts,0);
+const tierOf=i=>S.mode==='livre'?C[S.q[i]][4]:TIERS[i];
+const multOf=i=>S.mode==='livre'?1:MULT[i];
+function pickOne(){const t=1+Math.floor(Math.random()*3),pool=C.map((c,i)=>i).filter(i=>C[i][4]===t&&!(S&&S.q.includes(i)));return pool[Math.floor(Math.random()*pool.length)]}
 function fitBR(){map.flyToBounds(S&&S.b?S.b:BR,{duration:reduce?0:.6,padding:[20,20]})}
 function start(mode,o={}){
  const day=today();let q,k=900,b=null,uf=null;
  if(mode==='uf'){uf=ufOfDay(day);q=pickUF(uf,day);const bx=ufBox(uf);b=[[bx[0][0]-.3,bx[0][1]-.3],[bx[1][0]+.3,bx[1][1]+.3]];k=Math.max(100,km([bx[0][1],bx[0][0]],[bx[1][1],bx[1][0]])/3.5)}
- else if(mode==='amigo')q=o.q;else q=pick(mode);
+ else if(mode==='amigo')q=o.q;else if(mode==='livre'){S={q:[]};q=[pickOne()]}else q=pick(mode);
  const ns={mode,day,q,i:0,res:[],phase:'guess',g:null,k,b,uf,who:o.who,code:o.code};
  const key=skey(ns);if(key&&mode!=='livre'){const d=store.get(key);if(d&&(mode==='amigo'||d.day===day)&&d.phase==='end'){S=d;closeAll();render();showEnd();return}}
  S=ns;closeAll();layer.clearLayers();fitBR();prefetch(0);render();hintOnce()}
@@ -392,10 +418,10 @@ async function confirmGuess(){
  const rs=rings(String(c[5]));let d,np;
  if(rs){if(inside(g,rs)){d=0;np=g}else{const n=nearest(g,rs);d=n.d;np=n.pt}}
  else{d=Math.max(0,km(g,[c[3],c[2]])-5);np=[c[3],c[2]]}
- const w=d>0?await whereIs(g):ci;const p0=pct(d,S.k||900),bo=d>0?bonus(p0,c,g,ufAt(g),TIERS[S.i],S.mode):null,p=p0+(bo?bo.v:0);
- S.res.push({c:ci,g:S.g,d,np,p,p0,bo,w,pts:p*MULT[S.i]});S.phase='shown';S.g=null;clearGuess();
- if(S.i<4)prefetch(S.i+1);render(true)}
-function next(){if(S.i<4){S.i++;S.phase='guess';fitBR();render();}else{S.phase='end';if(daily(S))store.set(skey(S),S);const b=store.get('cade-best')||0;if(total()>b)store.set('cade-best',total());render();showEnd()}}
+ const w=d>0?await whereIs(g):ci;const p0=pct(d,S.k||900),bo=d>0?bonus(p0,c,g,ufAt(g),tierOf(S.i),S.mode):null,p=p0+(bo?bo.v:0);
+ S.res.push({c:ci,g:S.g,d,np,p,p0,bo,w,pts:p*multOf(S.i)});S.phase='shown';S.g=null;clearGuess();
+ if(S.mode==='livre'){S.q.push(pickOne());prefetch(S.i+1)}else if(S.i<4)prefetch(S.i+1);render(true)}
+function next(){if(S.mode==='livre'||S.i<4){S.i++;S.phase='guess';fitBR();render();}else{S.phase='end';if(daily(S))store.set(skey(S),S);const b=store.get('cade-best')||0;if(total()>b)store.set('cade-best',total());render();showEnd()}}
 
 function drawResults(fit){
  layer.clearLayers();if(!S)return;
@@ -412,11 +438,11 @@ function countUp(el,to,ms){if(reduce){el.textContent=to;return}const t0=performa
 
 function render(fresh){
  if(!S)return;
- const i=Math.min(S.i,4),c=C[S.q[i]],cur=S.res[i],t=TIERS[i];
+ const tr=S.mode==='livre',i=tr?S.i:Math.min(S.i,4),c=C[S.q[i]],cur=S.res[i],t=tierOf(i);document.body.classList.toggle('treino',tr);
  $('score').innerHTML=`${total()} <small>/ 1000</small>`;
  [...$('prog').children].forEach((el,k)=>{const r=S.res[k];el.style.setProperty('--w',r?Math.max(r.p,4)+'%':'0%');el.style.setProperty('--c',r?bandColor(r.p):'var(--acc)');el.className=k===i&&S.phase==='guess'?'now':''});
- $('round').textContent=S.phase==='end'?'Partida concluída':`Cidade ${i+1} de 5`+(S.mode==='uf'?` · ${UFN[S.uf]}`:'');
- $('tier').textContent=`${TN[t]} ×${MULT[i]}`;$('tier').className='chip t'+t;
+ $('round').textContent=S.phase==='end'?'Partida concluída':tr?`Treino · cidade ${i+1}`:`Cidade ${i+1} de 5`+(S.mode==='uf'?` · ${UFN[S.uf]}`:'');
+ $('tier').textContent=tr?TN[t]:`${TN[t]} ×${MULT[i]}`;$('tier').className='chip t'+t;
  const fin=S.phase==='end';$('popl').hidden=S.phase!=='shown'||!c[6];$('popl').textContent=habs(c[6]);$('city').textContent=fin?mname(S):c[0];$('uf').textContent=c[1];$('uf').hidden=fin;$('tier').hidden=fin;document.body.classList.remove('idle');
  const go=$('go'),say=$('say');
  if(S.phase==='guess'){
@@ -424,10 +450,10 @@ function render(fresh){
   say.innerHTML=S.g?'<strong>Boa escolha?</strong>Arraste o pino para ajustar ou confirme.':'<strong>Onde fica?</strong>Toque no mapa para marcar.';
   if(!S.g)clearGuess(),layer.clearLayers()}
  else if(S.phase==='shown'){
-  go.textContent=S.i<4?'Próxima':'Ver resultado';go.disabled=false;
+  go.textContent=tr||S.i<4?'Próxima':'Ver resultado';go.disabled=false;
   const where=cur.d<=0?'dentro do município':`${esc(fmtKm(cur.d))} da divisa`;
-  say.innerHTML=`<div class="res${fresh?' pop':''}"><div class="ring" style="--p:${cur.p};--c:${bandColor(cur.p)}"><span>${cur.p}%</span></div><div class="say"><strong>${verdict(cur.p)}</strong><span class="gain tnum">+<span id="gain">${fresh?0:cur.pts}</span> pts</span> · ${where}${cur.bo?`<span class="who" style="color:var(--sand);font-weight:800">Bônus +${cur.bo.v}%: ${BN[cur.bo.n]}</span>`:''}${cur.d>0&&cur.w!=null&&cur.w!==-2?`<span class="who">Você marcou ${cur.w===-1?'fora do Brasil':'em '+esc(guessName(cur.w))}.</span>`:''}<span class="fun">${esc(funny(cur.d,cur.c*31+i))}</span></div></div>`;
-  if(fresh)countUp($('gain'),cur.pts,600);
+  say.innerHTML=`<div class="res${fresh?' pop':''}"><div class="ring" style="--p:${cur.p};--c:${bandColor(cur.p)}"><span>${cur.p}%</span></div><div class="say"><strong>${verdict(cur.p)}</strong><span class="gain tnum">${tr?cur.p+'%':`+<span id="gain">${fresh?0:cur.pts}</span> pts`}</span> · ${where}${cur.bo?`<span class="who" style="color:var(--sand);font-weight:800">Bônus +${cur.bo.v}%: ${BN[cur.bo.n]}</span>`:''}${cur.d>0&&cur.w!=null&&cur.w!==-2?`<span class="who">Você marcou ${cur.w===-1?'fora do Brasil':'em '+esc(guessName(cur.w))}.</span>`:''}<span class="fun">${esc(funny(cur.d,cur.c*31+i))}</span></div></div>`;
+  if(fresh&&!tr)countUp($('gain'),cur.pts,600);
   $('live').textContent=`${verdict(cur.p)} ${cur.p} por cento, ${cur.pts} pontos, ${where}. ${funny(cur.d,cur.c*31+i)} ${habs(c[6])}.`;
   drawResults(fresh)}
  else{go.textContent='Ver resumo';go.disabled=false;say.innerHTML=`<strong>${total()} pontos</strong>Pinos claros: as cidades. Coral: seus palpites.`;drawResults(false)}
@@ -441,29 +467,39 @@ function showEnd(){
  $('wa').href=waLink(txt);$('xx').href='https://x.com/intent/tweet?text='+encodeURIComponent(txt);
  drawRank();
  countUp($('endTotal'),t,900);
- $('rows').innerHTML=S.res.map((r,k)=>{const c=C[r.c];return`<div class="row" style="--c:${bandColor(r.p)}"><span class="dot"></span><b>${esc(c[0])}<i>${esc(c[1])}${c[6]?' · '+nf(c[6])+' hab.':''}</i></b><em class="tnum">${r.pts}</em><small class="tnum">${r.bo?r.p0+'% + '+r.bo.v+'% bônus':r.p+'%'} × ${MULT[k]} · ${r.d<=0?'dentro do município':esc(fmtKm(r.d))+(r.w>=0||r.w===-1?' · marcou '+(r.w===-1?'fora do Brasil':'em '+esc(C[r.w][0])):'')}</small></div>`}).join('');
- $('again').textContent=sh?'Treinar':'Jogar de novo';
- $('copied').textContent='';$('end').hidden=false;(sh?$('copy'):$('again')).focus({preventScroll:true})}
+ $('rows').innerHTML=S.res.map((r,k)=>{const c=C[r.c];return`<div class="row" style="--c:${bandColor(r.p)}"><span class="dot"></span><b>${esc(c[0])}<i>${esc(c[1])}${c[6]?' · '+nf(c[6])+' hab.':''}</i></b><em class="tnum">${r.pts}</em><small class="tnum">${r.bo?r.p0+'% + '+r.bo.v+'% bônus':r.p+'%'} × ${multOf(k)} · ${r.d<=0?'dentro do município':esc(fmtKm(r.d))+(r.w>=0||r.w===-1?' · marcou '+(r.w===-1?'fora do Brasil':'em '+esc(C[r.w][0])):'')}</small></div>`}).join('');
+ drawModes($('moreModes'),S.mode);
+ $('copied').textContent='';$('end').hidden=false;(sh?$('copy'):$('look')).focus({preventScroll:true})}
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const shortDate=d=>{const[,m,x]=d.split('-').map(Number);return`${x}/${MES[m-1]}`};
 function shareText(){const link=S.mode==='amigo'?SITE+'#desafio-'+S.code:SITE;
- return `Rumos · ${mname(S)} · ${longDate(S.day)}\n${S.res.map(r=>r.p+emo(r.p)).join(' ')}\nPontuação final: ${total()}/1000\n${link}`}
+ const head=S.mode==='uf'?`RUMO - ${UFN[S.uf]}`:S.mode==='amigo'?`RUMO - Desafio de ${S.who}`:'RUMO - Brasil 🇧🇷';
+ return `${head}\nDesafio ${shortDate(S.day)}\n${S.res.map(r=>r.p+emo(r.p)).join(' ')}\nScore: ${total()}\n${link}`}
+/* lista de modos: menu lateral e fim de partida */
+function drawModes(el,cur,all){const day=today(),d=store.get('cade-dia3'),u=store.get('rumos-uf'),pl=x=>x&&x.day===day&&x.phase==='end';
+ const L=[['dia','Desafio diário - Brasil',pl(d)?`Feito hoje: ${total(d)} pontos`:'As mesmas 5 cidades para todo mundo'],
+  ['uf','Desafio diário - Estado',pl(u)?`Feito hoje (${UFN[u.uf]}): ${total(u)} pontos`:'Um estado sorteado por dia. Clique para descobrir'],
+  ['make','Desafiar amigos','Escolha 5 cidades e mande o link'],
+  ['livre','Treino','Cidades de todas as dificuldades, sem placar final']].filter(x=>all||x[0]!==cur);
+ el.innerHTML=L.map(([m,n,sub])=>`<button data-go="${m}" class="alt ${m===cur?'cur':''}">${esc(n)}<span>${esc(sub)}</span></button>`).join('')}
+function goMode(m){closeDrawer();if(m==='make')openMake();else start(m)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goMode(b.dataset.go)});
+function openDrawer(){drawModes($('drawerList'),S&&S.mode,true);$('drawer').hidden=false;$('menuBtn').setAttribute('aria-expanded','true');$('drawerList').querySelector('button')?.focus()}
+function closeDrawer(){$('drawer').hidden=true;$('menuBtn').setAttribute('aria-expanded','false')}
+$('menuBtn').onclick=openDrawer;$('drawerBack').onclick=closeDrawer;$('dHelp').onclick=()=>{closeDrawer();showStart()};
 function closeAll(){for(const id of['start','end','loading','make','invite'])$(id).hidden=true}
-function showStart(){document.body.classList.add('idle');closeAll();S=null;clearGuess();layer&&layer.clearLayers();
+function showStart(){document.body.classList.add('idle');closeAll();S=null;clearGuess();layer&&layer.clearLayers();document.body.classList.remove('treino');
  if(location.hash.startsWith('#desafio-'))history.replaceState(null,'',location.pathname+location.search);
- const day=today(),d=store.get('cade-dia3'),u=store.get('rumos-uf'),b=store.get('cade-best'),uf=ufOfDay(day);
- const played=x=>x&&x.day===day&&x.phase==='end';
- $('bDia').firstChild.textContent=played(d)?'Ver meu Brasil do dia':'Brasil do dia';
- $('bDiaSub').textContent=played(d)?`Você fez ${total(d)} pontos. Novas cidades amanhã.`:'As mesmas 5 cidades para todo mundo hoje';
- $('bUf').firstChild.textContent=played(u)?'Ver meu Estado do dia':'Estado do dia';
- $('bUfSub').textContent=played(u)?`${UFN[u.uf]}: você fez ${total(u)} pontos.`:`Hoje: 5 cidades de ${UFN[uf]}`;
- $('best').textContent=b?`Seu recorde no Brasil: ${b} pontos.`:'Dica: use dois dedos ou os botões + e − para aproximar o mapa.';
+ const d=store.get('cade-dia3'),played=d&&d.day===today()&&d.phase==='end';
+ $('bDia').firstChild.textContent=played?'Ver resultado de hoje':'Iniciar';
+ $('bDiaSub').textContent=played?`Você fez ${total(d)} pontos. Novas cidades à meia-noite.`:'Desafio diário - Brasil: as mesmas 5 cidades para todo mundo';
  $('start').hidden=false;$('bDia').focus({preventScroll:true})}
 let toastT;function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
 function hintOnce(){if(store.get('cade-hint'))return;store.set('cade-hint',1);setTimeout(()=>toast('Use dois dedos para aproximar o mapa'),700)}
 
 $('go').onclick=()=>{if(!S)return;if(S.phase==='guess'&&S.g)confirmGuess();else if(S.phase==='shown')next();else showEnd()};
-$('bDia').onclick=()=>start('dia');$('bUf').onclick=()=>start('uf');$('bLivre').onclick=()=>start('livre');$('bMake').onclick=openMake;
-document.querySelectorAll('[data-home]').forEach(b=>b.onclick=showStart);$('home').onclick=showStart;
-$('again').onclick=()=>start('livre');
+$('bDia').onclick=()=>start('dia');$('bMore').onclick=openDrawer;
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=showStart);
 $('look').onclick=()=>{$('end').hidden=true;drawResults(true)};
 $('end').addEventListener('click',e=>{if(e.target.id==='end')$('end').hidden=true});
 $('copy').onclick=async()=>{const txt=shareText();
@@ -486,7 +522,7 @@ const cap1=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function madeToday(){const m=store.get('rumos-made');return m&&m.day===today()?m:null}
 function showMade(m,fresh){$('mkLink').textContent=m.url;$('makeForm').hidden=true;$('makeDone').hidden=false;$('mkBack').hidden=true;$('mkRk').hidden=true;
  $('mkMsg').textContent=fresh?'Desafio criado. Ele vale até meia-noite.':'Você já criou o desafio de hoje. Amanhã dá para criar outro.';
- $('mkWa').href=waLink(`Te desafio no Rumos! Escolhi 5 cidades do Brasil. Será que você acha no mapa? Vale só hoje.\n${m.url}`);mk.url=m.url;mk.code=m.code;$('mkCopy').focus()}
+ $('mkWa').href=waLink(`Te desafio no rumo! Escolhi 5 cidades do Brasil. Será que você acha no mapa? Vale só hoje.\n${m.url}`);mk.url=m.url;mk.code=m.code;$('mkCopy').focus()}
 $('mkGo').onclick=()=>{if(madeToday())return showMade(madeToday());const day=today(),code=slug($('cname').value)+'-'+day.replace(/-/g,'')+'-'+mk.list.map(i=>C[i][5].toString(36)).join('-'),url=SITE+'#desafio-'+code;
  const m={day,url,code};store.set('rumos-made',m);store.set('rumos-mk',[]);showMade(m,true)};
 $('mkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(mk.url);$('mkMsg').textContent='Link copiado. Agora é só colar.'}catch(e){$('mkMsg').textContent='Não deu para copiar. Selecione o link acima.'}};
@@ -518,7 +554,7 @@ function drawRank(){const el=$('rk');if(S.mode!=='amigo'){el.hidden=true;return}
   catch(err){btn.disabled=false;btn.textContent='Tentar de novo';el.querySelector('p').textContent='Não foi possível entrar no ranking. Verifique a conexão e tente de novo.'}}}
 addEventListener('hashchange',()=>{const v=C.length&&readInvite();if(v)showInvite(v)});
 addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&$('start').hidden&&$('end').hidden&&$('loading').hidden&&!$('go').disabled&&document.activeElement===document.body){e.preventDefault();$('go').click()}
- if(e.key==='Escape'&&!$('end').hidden)$('end').hidden=true});
+ if(e.key==='Escape'){if(!$('drawer').hidden)closeDrawer();else if(!$('end').hidden)$('end').hidden=true}});
 
 async function load(){
  $('retry').hidden=true;$('loadMsg').textContent='Carregando o mapa…';
