@@ -2,7 +2,7 @@
 import { SITE, RANK, UF_NAMES } from './config.js';
 import { cities, byCode, cityAt, loadCities, loadState, shapeOf, stateAt } from './data.js';
 import { contains, distance, nearest } from './geo.js';
-import { resultMap, scoreBar, stateArt, trainingArt } from './graphics.js';
+import { friendsArt, resultMap, scoreBar, stateArt, trainingArt } from './graphics.js';
 import * as view from './map.js';
 import { phrase } from './phrases.js';
 import { postScore, showRanking, track } from './ranking.js';
@@ -280,11 +280,12 @@ function modeList(current) {
 function modeTiles(current) {
   const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf);
   return [
+    ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e veja quem acerta mais', friendsArt],
     ['dia', 'Desafio diário\u00a0- Brasil', dia ? `Você fez ${total(dia)}` : 'As 5 cidades de hoje', () => stateArt(null)],
     ['uf', 'Desafio diário\u00a0- Estado', uf ? `${UF_NAMES[uf.uf]}: ${total(uf)} pontos` : 'Qual será o de hoje?', () => uf ? stateArt(uf.uf) : stateArt(null, '?')],
     ['livre', 'Treino', 'Jogue quantas quiser', trainingArt],
   ].filter(([id]) => id !== current).map(([id, name, sub, art]) =>
-    `<button data-go="${id}" class="tile">${art()}<span><b>${name}</b><small>${esc(sub)}</small></span></button>`).join('');
+    `<button data-go="${id}" class="tile${id === 'make' ? ' full' : ''}">${art()}<span><b>${name}</b><small>${esc(sub)}</small></span></button>`).join('');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');

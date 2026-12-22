@@ -123,8 +123,9 @@ body.treino .top .prog,body.treino .score{display:none}
 /* abertura: jogar primeiro, amigos e modos depois, e a parede embaixo */
 #start{padding:0;background:none}
 #start .card{display:flex;flex-direction:column;width:100%;height:100%;padding:0;border-radius:0;background:none;animation:none}
-#start .cobogo{flex:1 0 0;background-position:50% 0}
-.intro{padding:calc(30px + var(--safe-t)) 24px 24px;background:var(--solid)}
+#start .cobogo{flex:1 0 0}
+#start .strip{flex:none;height:calc(28px + var(--safe-t));background-size:56px;background-position:50% 100%}
+.intro{padding:26px 24px 24px;background:var(--solid)}
 .intro .word{width:150px;height:45px;margin:0 0 20px -2px}
 .lead{font-size:33px;line-height:1.04;font-weight:800;font-stretch:78%;text-wrap:balance;margin-bottom:20px}
 #bDia{min-height:66px;font-size:24px;font-weight:850;font-stretch:88%}
@@ -142,20 +143,19 @@ button.second{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--
 .worth li{flex:1 1 0;min-width:42px}
 .worth b{display:block;margin-bottom:4px;padding:5px 0 4px 8px;background:var(--sand);color:var(--solid);font-size:16px;line-height:1;font-weight:850}
 
-/* convite para desafiar e atalhos dos outros modos */
-.friends{display:grid;justify-content:start;align-content:center;gap:4px;width:100%;min-height:70px;padding:10px 16px;text-align:left;background:var(--sand);color:var(--solid)}
-.friends b{font-size:24px;font-weight:850;font-stretch:80%;line-height:1}
-.friends small{font-size:14px;font-weight:600;color:var(--sand-muted)}
+/* atalhos dos outros modos */
 .others{margin:0 0 10px;font-size:22px}
 .intro .others{margin-top:12px}
-.tiles{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:8px;margin-top:8px}
-.tile{justify-content:flex-start;gap:8px;min-height:72px;padding:8px 10px;text-align:left;background:var(--raise);color:var(--ink)}
+.tiles{display:flex;flex-wrap:wrap;gap:8px}
+.tile{flex:1 1 30%;justify-content:flex-start;gap:8px;min-height:72px;padding:8px 10px;text-align:left;background:var(--raise);color:var(--ink)}
 .tile b{display:block;font-size:16px;font-weight:750;font-stretch:80%;line-height:1.08}
 .tile small{display:block;margin-top:3px;font-size:13px;font-weight:500;line-height:1.15;color:var(--muted)}
+.tile.full{flex-basis:100%;gap:12px}
+.tile.full b{font-size:19px}
 .art{flex:none;width:40px;height:40px}
 .art .land{fill:#2f6e7e;stroke:#2f6e7e}
 .art text{font-family:Archivo;font-weight:900;text-anchor:middle;fill:var(--sand)}
-@media(hover:hover){button.friends:hover{background:#fff6e3}button.tile:hover{background:#205462}}
+@media(hover:hover){button.tile:hover{background:#205462}}
 
 .mode{display:grid;grid-template-columns:1fr auto;width:100%;min-height:62px;padding:11px 0;gap:2px 10px;justify-content:stretch;align-items:center;text-align:left;border-radius:0;background:none;color:var(--ink);border-top:2px solid var(--line)}
 .mode b{font-size:20px;font-weight:800;font-stretch:84%;line-height:1.1}
@@ -260,7 +260,7 @@ input:focus-visible{outline-color:var(--acc)}
 @media(min-width:820px){
  #start{justify-content:flex-start}
  #start .card{width:470px}
- .intro{padding:40px 40px 32px}
+ .intro{padding:34px 40px 28px}
  .lead{font-size:38px}
  .tools{right:20px;bottom:36px}
  .plate h1{font-size:46px}
@@ -273,8 +273,8 @@ input:focus-visible{outline-color:var(--acc)}
  .rows li{padding:7px 0}.rows div{display:block;line-height:1.25}.rows .km{display:none}.rows small{display:block;font-size:14px;font-weight:500;color:var(--muted)}
 }
 @media(max-height:700px){
- .intro{padding-top:calc(18px + var(--safe-t));padding-bottom:16px}.intro .word{width:120px;height:36px;margin-bottom:12px}.lead{font-size:28px;margin-bottom:14px}#bDia{min-height:58px}
- .total{margin:8px 0}.rows li{min-height:28px}.copy{min-height:48px;font-size:18px}.foot a.btn,.intro a.btn{min-height:44px}.foot .acts{padding:4px 18px 10px;gap:6px}.next{padding-top:8px;padding-bottom:calc(8px + var(--safe-b))}.others,.intro .others{font-size:18px;margin-bottom:7px}.next .friends{min-height:52px;padding:6px 14px}.next .friends b{font-size:21px}.next .tiles{margin-top:6px}.next .tile{min-height:46px;padding:4px 8px}.next .art{width:30px;height:30px}.next .tile small{display:none}
+ .intro{padding-top:16px;padding-bottom:16px}.intro .word{width:120px;height:36px;margin-bottom:12px}.lead{font-size:28px;margin-bottom:14px}#bDia{min-height:58px}
+ .total{margin:8px 0}.rows li{min-height:28px}.copy{min-height:48px;font-size:18px}.foot a.btn,.intro a.btn{min-height:44px}.foot .acts{padding:4px 18px 10px;gap:6px}.next{padding-top:8px;padding-bottom:calc(8px + var(--safe-b))}.others,.intro .others{font-size:18px;margin-bottom:7px}.next .tiles{gap:6px}.next .tile{min-height:46px;padding:4px 8px}.next .art{width:30px;height:30px}.next .tile small{display:none}
  .plate{margin-top:8px;padding:12px 24px 11px}.plate h1{font-size:28px}.fun{margin-top:8px}.stamp b,.tk-main strong{font-size:27px}.tk-main{min-height:44px}
 }
 @media(max-height:600px) and (max-width:819px){.intro .tile{min-height:52px}.intro .tile small{display:none}}
