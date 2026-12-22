@@ -278,7 +278,8 @@ const SAT=!/claude|anthropic/.test(location.hostname)?'https://server.arcgisonli
 const IMG='brasil.jpg',IMG_B=[[-35,-75],[6,-32]],BR=[[-33.8,-74],[5.3,-34.8]];
 const MULT=[1,1,2,3,3],TIERS=[1,1,2,3,3],TN={1:'Fácil',2:'Média',3:'Difícil'};
 const SITE='https://vicfmir.github.io/RUMOS/';
-/* Ranking dos desafios (Supabase). Preencha com a URL do projeto e a chave anon (pública). */
+/* Supabase do ranking dos desafios e das métricas de uso (tabela events).
+   Preencha com a URL do projeto e a chave anon (pública). Vazio = sem ranking e sem métricas. */
 const RANK={url:'',key:''};
 const MODES={dia:{n:'Desafio diário - Brasil',key:'cade-dia3'},uf:{n:'Desafio diário - Estado',key:'rumos-uf'},amigo:{n:'Desafio'},livre:{n:'Treino'}};
 const UFN={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
@@ -399,7 +400,7 @@ function start(mode,o={}){
  else if(mode==='amigo')q=o.q;else if(mode==='livre'){S={q:[]};q=[pickOne()]}else q=pick(mode);
  const ns={mode,day,q,i:0,res:[],phase:'guess',g:null,k,b,uf,who:o.who,code:o.code};
  const key=skey(ns);if(key&&mode!=='livre'){const d=store.get(key);if(d&&(mode==='amigo'||d.day===day)&&d.phase==='end'){S=d;closeAll();render();showEnd();return}}
- S=ns;closeAll();layer.clearLayers();fitBR();prefetch(0);render();hintOnce()}
+ S=ns;closeAll();layer.clearLayers();fitBR();prefetch(0);render();hintOnce();track('inicio')}
 function prefetch(i){const c=C[S.q[i]];if(c)loadUF(c[1]).catch(()=>{})}
 function setGuess(ll){if(!S||S.phase!=='guess')return;const first=!S.g;S.g=[ll.lat,ll.lng];
  if(guessM)guessM.setLatLng(S.g);else{guessM=L.marker(S.g,{icon:icon('#ff7a59','#fff',true),draggable:true,keyboard:false,autoPan:true}).addTo(map);guessM.on('dragend',e=>{const p=e.target.getLatLng();S.g=[p.lat,p.lng];snap()})}
@@ -421,7 +422,7 @@ async function confirmGuess(){
  const w=d>0?await whereIs(g):ci;const p0=pct(d,S.k||900),bo=d>0?bonus(p0,c,g,ufAt(g),tierOf(S.i),S.mode):null,p=p0+(bo?bo.v:0);
  S.res.push({c:ci,g:S.g,d,np,p,p0,bo,w,pts:p*multOf(S.i)});S.phase='shown';S.g=null;clearGuess();
  if(S.mode==='livre'){S.q.push(pickOne());prefetch(S.i+1)}else if(S.i<4)prefetch(S.i+1);render(true)}
-function next(){if(S.mode==='livre'||S.i<4){S.i++;S.phase='guess';fitBR();render();}else{S.phase='end';if(daily(S))store.set(skey(S),S);const b=store.get('cade-best')||0;if(total()>b)store.set('cade-best',total());render();showEnd()}}
+function next(){if(S.mode==='livre'||S.i<4){S.i++;S.phase='guess';fitBR();render();}else{S.phase='end';if(daily(S))store.set(skey(S),S);track('fim',null,total());const b=store.get('cade-best')||0;if(total()>b)store.set('cade-best',total());render();showEnd()}}
 
 function drawResults(fit){
  layer.clearLayers();if(!S)return;
@@ -500,10 +501,11 @@ function hintOnce(){if(store.get('cade-hint'))return;store.set('cade-hint',1);se
 $('go').onclick=()=>{if(!S)return;if(S.phase==='guess'&&S.g)confirmGuess();else if(S.phase==='shown')next();else showEnd()};
 $('bDia').onclick=()=>start('dia');$('bMore').onclick=openDrawer;
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=showStart);
+$('wa').addEventListener('click',()=>track('compartilhar','whatsapp'));$('xx').addEventListener('click',()=>track('compartilhar','x'));
 $('look').onclick=()=>{$('end').hidden=true;drawResults(true)};
 $('end').addEventListener('click',e=>{if(e.target.id==='end')$('end').hidden=true});
 $('copy').onclick=async()=>{const txt=shareText();
- try{await navigator.clipboard.writeText(txt);$('copied').textContent='Resultado copiado. Agora é só colar.'}catch(e){$('copied').textContent='Não deu para copiar. Selecione o texto: '+txt.replace(/\n/g,' ')}};
+ track('compartilhar','copiar');try{await navigator.clipboard.writeText(txt);$('copied').textContent='Resultado copiado. Agora é só colar.'}catch(e){$('copied').textContent='Não deu para copiar. Selecione o texto: '+txt.replace(/\n/g,' ')}};
 
 /* desafio entre amigos: o link leva o nome e os códigos IBGE em base 36 */
 let mk={list:[]};
@@ -524,8 +526,9 @@ function showMade(m,fresh){$('mkLink').textContent=m.url;$('makeForm').hidden=tr
  $('mkMsg').textContent=fresh?'Desafio criado. Ele vale até meia-noite.':'Você já criou o desafio de hoje. Amanhã dá para criar outro.';
  $('mkWa').href=waLink(`Te desafio no rumo! Escolhi 5 cidades do Brasil. Será que você acha no mapa? Vale só hoje.\n${m.url}`);mk.url=m.url;mk.code=m.code;$('mkCopy').focus()}
 $('mkGo').onclick=()=>{if(madeToday())return showMade(madeToday());const day=today(),code=slug($('cname').value)+'-'+day.replace(/-/g,'')+'-'+mk.list.map(i=>C[i][5].toString(36)).join('-'),url=SITE+'#desafio-'+code;
- const m={day,url,code};store.set('rumos-made',m);store.set('rumos-mk',[]);showMade(m,true)};
-$('mkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(mk.url);$('mkMsg').textContent='Link copiado. Agora é só colar.'}catch(e){$('mkMsg').textContent='Não deu para copiar. Selecione o link acima.'}};
+ const m={day,url,code};store.set('rumos-made',m);store.set('rumos-mk',[]);showMade(m,true);track('criar_desafio')};
+$('mkWa').addEventListener('click',()=>track('compartilhar','convite-whatsapp'));
+$('mkCopy').onclick=async()=>{track('compartilhar','convite-copiar');try{await navigator.clipboard.writeText(mk.url);$('mkMsg').textContent='Link copiado. Agora é só colar.'}catch(e){$('mkMsg').textContent='Não deu para copiar. Selecione o link acima.'}};
 $('mkRank').onclick=()=>{$('mkRk').hidden=false;rankList($('mkRk'),mk.code,null,'Ranking do seu desafio')};
 function readInvite(){const m=/^#desafio-([a-z0-9]{1,20})-(\d{8})((?:-[a-z0-9]{3,6}){5})$/.exec(location.hash);if(!m)return null;
  const ids=m[3].slice(1).split('-').map(x=>parseInt(x,36)),idx=new Map(C.map((c,i)=>[c[5],i])),q=ids.map(x=>idx.get(x));
@@ -540,6 +543,14 @@ function showInvite(v){closeAll();document.body.classList.add('idle');const d=st
 const rh=()=>({apikey:RANK.key,Authorization:'Bearer '+RANK.key});
 async function rankGet(code,n=100){const r=await fetch(`${RANK.url}/rest/v1/scores?challenge=eq.${encodeURIComponent(code)}&select=name,total&order=total.desc,created_at.asc&limit=${n}`,{headers:rh()});if(!r.ok)throw 0;return r.json()}
 async function rankPost(o){const r=await fetch(`${RANK.url}/rest/v1/scores`,{method:'POST',headers:{...rh(),'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(o)});if(!r.ok)throw 0}
+/* Métricas sem cookies: eventos anônimos na tabela events (veja supabase.sql).
+   Um código aleatório fica só neste aparelho para contar quem volta no dia seguinte.
+   Não guarda IP, nome nem localização. Respeita o Global Privacy Control e não conta a prévia nem testes locais. */
+function track(ev,info=null,score=null){
+ if(!RANK.url||navigator.globalPrivacyControl||/claude|anthropic|localhost|127\.0\.0\.1/.test(location.hostname))return;
+ let aid=store.get('rumos-aid');if(!aid){aid=Math.random().toString(36).slice(2,12);store.set('rumos-aid',aid)}
+ try{fetch(`${RANK.url}/rest/v1/events`,{method:'POST',keepalive:true,headers:{...rh(),'Content-Type':'application/json',Prefer:'return=minimal'},
+  body:JSON.stringify({aid,ev,mode:S?.mode||null,info,score})}).catch(()=>{})}catch(e){}}
 async function rankList(el,code,me,title,n){if(!RANK.url){el.innerHTML='<h3>Ranking</h3><p>O ranking entra no ar em breve.</p>';el.hidden=false;return}
  el.innerHTML=`<h3>${esc(title)}</h3><p>Carregando…</p>`;el.hidden=false;
  try{const l=await rankGet(code,n||100);el.innerHTML=`<h3>${esc(title)}</h3>`+(l.length?`<ol>${l.map(x=>`<li class="${x.name===me?'me':''}"><b>${esc(x.name)}</b><span class="tnum">${x.total}</span></li>`).join('')}</ol>`:'<p>Ninguém jogou ainda. Seja o primeiro!</p>')}
@@ -550,7 +561,7 @@ function drawRank(){const el=$('rk');if(S.mode!=='amigo'){el.hidden=true;return}
  el.hidden=false;el.innerHTML=`<h3>Entre no ranking</h3><p>Coloque seu nome para aparecer no ranking de hoje do desafio de ${esc(S.who)}.</p><form id="rkF"><input id="rkName" maxlength="20" autocomplete="nickname" placeholder="Seu nome" required><button>Entrar</button></form>`;
  $('rkName').value=store.get('rumos-name')||'';
  $('rkF').onsubmit=async e=>{e.preventDefault();const name=$('rkName').value.trim().slice(0,20);if(!name)return;const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='Enviando…';
-  try{await rankPost({challenge:S.code,day:S.day,name,total:total(),rounds:S.res.map(r=>r.p)});store.set('rumos-rk-'+S.code,name);store.set('rumos-name',name);rankList(el,S.code,name,'Ranking de hoje')}
+  try{await rankPost({challenge:S.code,day:S.day,name,total:total(),rounds:S.res.map(r=>r.p)});store.set('rumos-rk-'+S.code,name);store.set('rumos-name',name);track('ranking',null,total());rankList(el,S.code,name,'Ranking de hoje')}
   catch(err){btn.disabled=false;btn.textContent='Tentar de novo';el.querySelector('p').textContent='Não foi possível entrar no ranking. Verifique a conexão e tente de novo.'}}}
 addEventListener('hashchange',()=>{const v=C.length&&readInvite();if(v)showInvite(v)});
 addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&$('start').hidden&&$('end').hidden&&$('loading').hidden&&!$('go').disabled&&document.activeElement===document.body){e.preventDefault();$('go').click()}
@@ -579,6 +590,8 @@ function boot(saved){load().then(async()=>{$('loading').hidden=true;
   if(saved&&saved.mode!=='livre'&&saved.day!==today()&&saved.phase!=='end')saved=null;
   if(saved&&Array.isArray(saved.q)&&saved.q.length===5&&Array.isArray(saved.res)&&saved.res.every(r=>'pts'in r)){S=saved;for(const u of new Set(S.q.map(i=>C[i][1])))try{await loadUF(u)}catch(e){}if(S.g){const g=S.g;S.g=null;setGuess({lat:g[0],lng:g[1]})}render(S.phase!=='guess');if(S.phase==='end')showEnd()}
   else{const v=readInvite();v?showInvite(v):showStart()}
+  let ref='direto';try{if(document.referrer)ref=new URL(document.referrer).hostname.replace(/^www\./,'').slice(0,40)}catch(e){}
+  track('abrir',/^#desafio-/.test(location.hash)?'convite':ref);
   if(location.hash==='#reset')resetLocal()})
  .catch(()=>{$('loadMsg').textContent='Não foi possível carregar o mapa. Verifique sua conexão e tente de novo.';$('retry').hidden=false})}
 $('retry').onclick=()=>boot(null);
