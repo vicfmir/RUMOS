@@ -273,7 +273,7 @@ function modeList(current) {
   return [
     ['dia', 'Desafio diário - Brasil', dia ? done(dia) : 'As mesmas 5 cidades para todo mundo', dia],
     ['uf', 'Desafio diário - Estado', uf ? `${UF_NAMES[uf.uf]}. ${done(uf)}` : 'Um estado por dia. Clique para descobrir', uf],
-    ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e mande o link'],
+    madeToday() ? ['make', 'Seu desafio de hoje', 'Veja o ranking de quem já jogou'] : ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e mande o link'],
     ['livre', 'Treino', 'Todas as dificuldades, sem placar final'],
   ].map(([id, name, sub, ok]) =>
     `<button data-go="${id}" class="mode${id === current ? ' cur' : ''}"${id === current ? ' aria-current="true"' : ''}><b>${name}</b>${ok ? icon('check') : ''}<small>${esc(sub)}</small></button>`).join('');
@@ -282,7 +282,7 @@ function modeList(current) {
 function modeTiles(current) {
   const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf);
   return [
-    ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e veja quem acerta mais', friendsArt],
+    madeToday() ? ['make', 'Seu desafio de hoje', 'Veja o ranking de quem já jogou', friendsArt] : ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e veja quem acerta mais', friendsArt],
     ['dia', 'Desafio diário\u00a0- Brasil', dia ? `Você fez ${total(dia)}` : 'As 5 cidades de hoje', () => stateArt(null)],
     ['uf', 'Desafio diário\u00a0- Estado', uf ? `${UF_NAMES[uf.uf]}: ${total(uf)} pontos` : 'Qual será o de hoje?', () => uf ? stateArt(uf.uf) : stateArt(null, '?')],
     ['livre', 'Treino', 'Jogue quantas quiser', trainingArt],
@@ -384,6 +384,7 @@ function openMake() {
   leaveGame(); stopTrip();
   openScreen('make');
   if (madeToday()) { showMade(madeToday()); return; }
+  $('makeT').textContent = 'Desafiar amigos'; $('makeP').textContent = 'Escolha 5 cidades e mande o link. As últimas valem mais pontos.';
   draft = store.get(KEYS.draft) || [];
   $('cname').value = store.get(KEYS.name) || ''; $('csearch').value = ''; $('hits').innerHTML = '';
   $('makeForm').hidden = false; $('makeDone').hidden = true;
@@ -440,17 +441,25 @@ $('mkGo').onclick = () => {
 function showMade(m, fresh) {
   made = m;
   $('mkLink').textContent = m.url;
-  $('makeForm').hidden = true; $('makeDone').hidden = false; $('mkRk').hidden = true;
+  $('makeForm').hidden = true; $('makeDone').hidden = false;
+  $('makeT').textContent = fresh ? 'Desafio criado!' : 'Seu desafio de hoje';
+  $('makeP').textContent = fresh ? 'Mande o link. O ranking aparece aqui conforme a turma joga.' : 'Veja quem já jogou e mande o link para mais gente.';
+  /* recém-criado: compartilhar vem primeiro; voltando depois: o ranking vem primeiro */
+  const box = $('makeDone'), acts = box.querySelector('.acts');
+  if (fresh) box.append($('mkRk')); else box.insertBefore($('mkRk'), acts);
   $('mkCopy').innerHTML = icon('copy') + 'Copiar link';
   $('mkMsg').textContent = fresh ? 'Desafio criado. Ele vale até meia-noite.' : 'Você já criou o desafio de hoje. Amanhã dá para criar outro.';
   $('mkWa').href = whatsapp(`Te desafio no rumo! Escolhi 5 cidades do Brasil. Será que você acha no mapa? Vale só hoje.\n${m.url}`);
+  madeRanking();
 }
+/* o ranking do desafio criado aparece direto, sem precisar procurar (feedback dos testes, 22/12) */
+const madeRanking = () => showRanking($('mkRk'), { code: made.code, title: 'Ranking do seu desafio', empty: 'Ninguém jogou ainda. Mande o link para a turma!' });
 $('mkWa').addEventListener('click', () => event('compartilhar', { info: 'convite-whatsapp' }));
 $('mkCopy').onclick = async () => {
   event('compartilhar', { info: 'convite-copiar' });
   $('mkMsg').textContent = await copyTo($('mkCopy'), made.url, 'Link copiado') ? 'Agora é só colar na conversa.' : 'Não deu para copiar. Selecione o link acima.';
 };
-$('mkRank').onclick = () => showRanking($('mkRk'), { code: made.code, title: 'Ranking do seu desafio' });
+$('mkRank').onclick = madeRanking;
 
 function readInvite() {
   const m = /^#desafio-([a-z0-9]{1,20})-(\d{4})(\d\d)(\d\d)((?:-[a-z0-9]{3,6}){5})$/.exec(location.hash);
