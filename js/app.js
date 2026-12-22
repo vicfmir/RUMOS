@@ -3,6 +3,7 @@ import { SITE, RANK, UF_NAMES } from './config.js';
 import { cities, byCode, cityAt, loadCities, loadState, shapeOf, stateAt } from './data.js';
 import { contains, distance, nearest } from './geo.js';
 import { friendsArt, resultMap, scoreBar, stateArt, trainingArt } from './graphics.js';
+import { record, streak, summary } from './history.js';
 import * as view from './map.js';
 import { phrase } from './phrases.js';
 import { postScore, showRanking, track } from './ranking.js';
@@ -13,7 +14,7 @@ import {
 import { $, countUp, esc, fmtKm, icon, longDate, num, plain, shortDate, store, today } from './util.js';
 
 /* As chaves e os campos salvos vêm das versões anteriores: mudar qualquer um apaga o progresso de quem já joga. */
-const KEYS = { dia: 'cade-dia3', uf: 'rumos-uf', best: 'cade-best', hint: 'cade-hint', drag: 'rumos-drag', name: 'rumos-name', made: 'rumos-made', draft: 'rumos-mk' };
+const KEYS = { dia: 'cade-dia3', uf: 'rumos-uf', best: 'cade-best', hint: 'cade-hint', drag: 'rumos-drag', name: 'rumos-name', made: 'rumos-made', draft: 'rumos-mk', history: 'rumos-hist' };
 const saveKey = g => g.mode === 'amigo' ? 'rumos-ch-' + g.code : KEYS[g.mode];
 
 /* Partida: mode, day, q (cidades), i (rodada), res (resultados), phase, g (palpite [lat, lon]),
@@ -100,6 +101,9 @@ async function confirmGuess() {
   render(true);
 }
 
+const isDaily = g => g.mode === 'dia' || g.mode === 'uf';
+const keepDaily = g => store.set(KEYS.history, record(store.get(KEYS.history), { mode: g.mode, day: g.day, total: total(g) }));
+
 function next() {
   if (isTraining() || S.i < 4) {
     S.i++; S.phase = 'guess';
@@ -108,6 +112,7 @@ function next() {
   }
   S.phase = 'end';
   store.set(saveKey(S), S);
+  if (isDaily(S)) keepDaily(S);
   event('fim', { score: total() });
   if (total() > (store.get(KEYS.best) || 0)) store.set(KEYS.best, total());
   render(); showEnd();
@@ -193,6 +198,7 @@ function showEnd() {
   const t = total();
   $('endTitle').textContent = rankTitle(t);
   $('endSub').textContent = `${modeName(S)} · ${longDate(S.day)}`;
+  drawStats();
   $('endBar').innerHTML = scoreBar(S.res);
   $('endMap').innerHTML = resultMap(S);
   $('rows').innerHTML = S.res.map((r, i) => {
@@ -205,6 +211,15 @@ function showEnd() {
   prepareShare(S, $('copy'), $('wa'), $('xx'), $('copied'));
   openScreen('end');
   countUp($('endTotal'), t, 900);
+}
+
+function drawStats() {
+  const el = $('stats'), history = store.get(KEYS.history), sum = isDaily(S) && summary(history, S.mode);
+  el.hidden = !sum;
+  if (!sum) return;
+  const days = streak(history, today());
+  el.innerHTML = [['Sequência', days, days === 1 ? 'dia' : 'dias'], ['Média', sum.average, ''], ['Recorde', sum.best, '']]
+    .map(([name, value, unit]) => `<div><dt>${name}</dt><dd class="tnum">${value}${unit ? ` <small>${unit}</small>` : ''}</dd></div>`).join('');
 }
 
 const whatsapp = text => 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);   // o wa.me estraga os emojis no Android
@@ -340,7 +355,9 @@ function showStart() {
   if (done) prepareShare(done, $('dCopy'), $('dWa'), $('dXx'), $('dCopied'));
   $('lead').textContent = done ? `Hoje você fez ${total(done)} pontos.` : `Ache no mapa as 5 cidades de hoje, ${longDate(today()).replaceAll(' ', '\u00a0')}.`;
   $('bDia').textContent = done ? 'Ver resultado de hoje' : 'Iniciar';
-  $('bDiaSub').textContent = done ? 'Novas cidades à meia-noite.' : 'Desafio diário - Brasil: igual para todo mundo';
+  const days = streak(store.get(KEYS.history), today()), run = days > 1 ? `Sequência de ${days} dias. ` : '';
+  $('bDiaSub').textContent = done ? run + 'Novas cidades à meia-noite.'
+    : run && !finishedToday(KEYS.uf) ? run + 'Jogue hoje para não perder.' : 'Desafio diário - Brasil: igual para todo mundo';
   $('rules').open = false;
   $('startModes').innerHTML = modeTiles('dia');
   openScreen('start');
@@ -525,6 +542,14 @@ function dropBroken() {
 const usable = g => g && Array.isArray(g.q) && g.q.every(i => cities[i]) && Array.isArray(g.res) && g.res.every(r => 'pts' in r && r.np)
   && (g.mode === 'livre' || g.day === today() || g.phase === 'end');
 
+/* quem jogou antes de o histórico existir começa com a última partida de cada desafio diário */
+function seedHistory() {
+  for (const key of [KEYS.dia, KEYS.uf]) {
+    const g = store.get(key);
+    if (g?.phase === 'end' && !(g.day in (store.get(KEYS.history)?.[g.mode] || {}))) keepDaily(g);
+  }
+}
+
 async function boot(saved) {
   $('loading').classList.remove('failed');
   $('loadMsg').textContent = 'Carregando o mapa…';
@@ -534,7 +559,7 @@ async function boot(saved) {
     return;
   }
   view.createMap(setGuess);
-  dropBroken();
+  dropBroken(); seedHistory();
   const from = /^#desafio-/.test(location.hash) ? 'convite' : referrer();
   if (location.hash === '#reset') resetLocal();
   else if (usable(saved)) {
