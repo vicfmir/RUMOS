@@ -13,6 +13,10 @@ create index if not exists scores_challenge_idx on public.scores (challenge, tot
 alter table public.scores enable row level security;
 
 -- Qualquer pessoa pode ver o ranking.
+-- Projetos novos do Supabase não dão acesso automático à chave pública.
+grant usage on schema public to anon;
+grant select, insert on public.scores to anon;
+
 create policy "ler ranking" on public.scores for select to anon using (true);
 
 -- Qualquer pessoa pode entrar no ranking, mas só no dia do desafio.
@@ -39,10 +43,11 @@ create index if not exists events_aid_idx on public.events (aid, created_at);
 
 alter table public.events enable row level security;
 -- Só gravar. Sem política de leitura: a chave pública não lê nada.
+grant insert on public.events to anon;
 create policy "gravar evento" on public.events for insert to anon with check (true);
 
 -- Funil por dia (horário de Brasília)
-create or replace view public.metricas_dia as
+create or replace view public.metricas_dia with (security_invoker = true) as
 with e as (select *, (created_at at time zone 'America/Sao_Paulo')::date as dia from public.events)
 select dia,
   count(distinct aid) as jogadores,
@@ -56,7 +61,7 @@ select dia,
 from e group by dia order by dia desc;
 
 -- D1: dos aparelhos vistos pela primeira vez num dia, quantos voltaram no dia seguinte
-create or replace view public.retencao_d1 as
+create or replace view public.retencao_d1 with (security_invoker = true) as
 with d as (select distinct aid, (created_at at time zone 'America/Sao_Paulo')::date as dia from public.events),
      f as (select aid, min(dia) as dia from d group by aid)
 select f.dia, count(*) as novos,
@@ -66,7 +71,7 @@ from f left join d on d.aid = f.aid and d.dia = f.dia + 1
 group by f.dia order by f.dia desc;
 
 -- Origem das visitas
-create or replace view public.origem_visitas as
+create or replace view public.origem_visitas with (security_invoker = true) as
 select (created_at at time zone 'America/Sao_Paulo')::date as dia, info as origem, count(*) as visitas
 from public.events where ev = 'abrir' group by 1, 2 order by 1 desc, 3 desc;
 

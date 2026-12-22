@@ -3,7 +3,10 @@ export const SITE = 'https://vicfmir.github.io/RUMOS/';
 
 /* Supabase do ranking dos desafios e das métricas de uso (veja supabase.sql).
    Preencha com a URL do projeto e a chave anon (pública). Vazio = sem ranking e sem métricas. */
-export const RANK = { url: '', key: '' };
+export const RANK = {
+  url: 'https://jnukcpliitrfnegletvz.supabase.co',
+  key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpudWtjcGxpaXRyZm5lZ2xldHZ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MTYwMTgsImV4cCI6MjExMzQ5MjAxOH0.POBQEaQtdrA1oyOOFE7TycPofobe741ORaSf5vKOng4',
+};
 
 /* A prévia dentro do Claude bloqueia imagens de fora e usa o relevo embutido.
    Qualquer outro endereço usa satélite. */
