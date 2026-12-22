@@ -75,41 +75,48 @@
 <div class="toast" id="toast" role="status"></div>
 
 <div class="ov" id="start" hidden><div class="card" role="dialog" aria-modal="true" aria-label="rumo" tabindex="-1">
- <div class="mural" aria-hidden="true"></div>
  <div class="intro">
   <svg class="word" role="img" aria-label="rumo"><use href="#wordmark"/></svg>
-  <p class="lead">Todo dia, 5 cidades do Brasil para achar no mapa.</p>
-  <p>Toque onde você acha que a cidade fica. Dentro do município vale 100%. Quanto mais longe, menos pontos.</p>
-  <ol class="worth" aria-label="Quanto vale cada cidade">
-   <li style="flex-grow:1"><b>×1</b>Fácil</li><li style="flex-grow:1"><b>×1</b>Fácil</li><li style="flex-grow:2"><b>×2</b>Média</li><li style="flex-grow:3"><b>×3</b>Difícil</li><li style="flex-grow:3"><b>×3</b>Difícil</li>
-  </ol>
+  <p class="lead" id="lead"></p>
   <button id="bDia" class="wide"></button>
   <p class="fine" id="bDiaSub"></p>
-  <button class="link" id="bMore">Ver outros modos</button>
+  <details id="rules">
+   <summary>Como jogar</summary>
+   <p>Toque onde você acha que a cidade fica. Dentro do município vale 100%. Quanto mais longe, menos pontos.</p>
+   <ol class="worth" aria-label="Quanto vale cada cidade">
+    <li style="flex-grow:1"><b>×1</b>Fácil</li><li style="flex-grow:1"><b>×1</b>Fácil</li><li style="flex-grow:2"><b>×2</b>Média</li><li style="flex-grow:3"><b>×3</b>Difícil</li><li style="flex-grow:3"><b>×3</b>Difícil</li>
+   </ol>
+  </details>
+  <button class="friends" data-go="make"><b>Desafie seus amigos!</b><small>Escolha 5 cidades e mande o link</small></button>
+  <div class="tiles" id="startModes"></div>
  </div>
+ <div class="cobogo" aria-hidden="true"></div>
 </div></div>
 
 <div class="ov" id="end" hidden><div class="card end" role="dialog" aria-modal="true" aria-labelledby="endTitle" tabindex="-1">
  <button class="icon close" id="endClose" aria-label="Fechar e ver no mapa"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
  <div class="sum">
   <p class="sub" id="endSub"></p>
-  <h2 id="endTitle"></h2>
-  <div class="big tnum"><span id="endTotal">0</span><small>/ 1000</small></div>
+  <div class="total"><h2 id="endTitle"></h2><p class="big tnum"><span id="endTotal">0</span><small>/ 1000</small></p></div>
   <div class="prog" id="endBar" aria-hidden="true"></div>
   <div class="mapbox" id="endMap"></div>
  </div>
  <div class="det">
   <ol class="rows" id="rows"></ol>
+  <div class="rank" id="rk" hidden></div>
+ </div>
+ <div class="foot">
   <div class="acts">
    <button id="copy" class="wide"></button>
    <a id="wa" class="btn" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp-logo"/></svg>WhatsApp</a>
    <a id="xx" class="btn" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-x-logo"/></svg>Postar no X</a>
    <p id="copied" aria-live="polite"></p>
-   <button id="look" class="ghost wide">Ver no mapa</button>
   </div>
-  <div class="rank" id="rk" hidden></div>
+  <div class="next">
+   <button class="friends" data-go="make"><b>Desafie seus amigos!</b><small>Escolha 5 cidades e mande o link</small></button>
+   <div class="tiles" id="moreModes"></div>
+  </div>
  </div>
- <div class="more"><h3>Outros modos</h3><div class="modes" id="moreModes"></div></div>
 </div></div>
 
 <div class="ov" id="make" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="makeT" tabindex="-1">
@@ -139,7 +146,7 @@
 </div></div>
 
 <div class="ov" id="invite" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="invT" tabindex="-1">
- <div class="mural" aria-hidden="true"></div>
+ <div class="cobogo" aria-hidden="true"></div>
  <h2 id="invT"></h2>
  <p id="invP"></p>
  <div class="rank" id="invRk" hidden></div>
@@ -153,7 +160,7 @@
   <div class="brand"><svg class="word" role="img" aria-label="rumo"><use href="#wordmark"/></svg><button class="icon" id="drawerClose" aria-label="Fechar menu"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="modes" id="drawerList"></div>
   <button class="mode" id="dHelp"><b>Como jogar</b><small>Ver as regras de novo</small></button>
-  <div class="mural" aria-hidden="true"></div>
+  <div class="cobogo" aria-hidden="true"></div>
  </nav>
 </div>
 

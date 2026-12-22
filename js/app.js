@@ -2,7 +2,7 @@
 import { SITE, RANK, UF_NAMES } from './config.js';
 import { cities, byCode, cityAt, loadCities, loadState, shapeOf, stateAt } from './data.js';
 import { contains, distance, nearest } from './geo.js';
-import { resultMap, scoreBar } from './graphics.js';
+import { resultMap, scoreBar, stateArt, trainingArt } from './graphics.js';
 import * as view from './map.js';
 import { phrase } from './phrases.js';
 import { postScore, showRanking, track } from './ranking.js';
@@ -195,10 +195,10 @@ function showEnd() {
   $('rows').innerHTML = S.res.map((r, i) => {
     const c = cities[r.c];
     const miss = r.d <= 0 ? 'dentro do município' : fmtKm(r.d) + (r.w >= 0 ? ` · marcou em ${cities[r.w].name}` : r.w === -1 ? ' · marcou fora do Brasil' : '');
-    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : ''}</div><em class="tnum">${r.pts}<small>/ ${100 * MULT[i]}</small></em></li>`;
+    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><span class="km tnum">${r.d <= 0 ? 'na mosca' : fmtKm(r.d)}</span><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : ''}</div><em class="tnum">${r.pts}<small>/ ${100 * MULT[i]}</small></em></li>`;
   }).join('');
   drawRankEntry();
-  $('moreModes').innerHTML = modeList(S.mode);
+  $('moreModes').innerHTML = modeTiles(S.mode);
   resetCopy();
   openScreen('end');
   countUp($('endTotal'), t, 900);
@@ -226,10 +226,10 @@ $('xx').addEventListener('click', () => event('compartilhar', { info: 'x' }));
 
 function drawRankEntry() {
   const el = $('rk');
-  el.hidden = S.mode !== 'amigo';
+  el.hidden = S.mode !== 'amigo' || !RANK.url;
   if (el.hidden) return;
   const game = S, me = store.get('rumos-rk-' + S.code), title = 'Ranking de hoje';
-  if (me || !RANK.url || S.day !== today()) { showRanking(el, { code: S.code, me, title }); return; }
+  if (me || S.day !== today()) { showRanking(el, { code: S.code, me, title }); return; }
   el.innerHTML = `<h3>Entre no ranking</h3><p>Coloque seu nome para aparecer no ranking de hoje do desafio de ${esc(S.who)}.</p>
 <form><input maxlength="20" autocomplete="nickname" aria-label="Seu nome" placeholder="Seu nome" required><button>Entrar</button></form>`;
   const form = el.querySelector('form'), input = form.elements[0], button = form.elements[1];
@@ -252,16 +252,26 @@ function drawRankEntry() {
 }
 
 /* ---------- modos e menu ---------- */
-function modeList(current, all) {
+function modeList(current) {
   const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf);
   const done = g => `Feito hoje: ${total(g)} pontos`;
   return [
     ['dia', 'Desafio diário - Brasil', dia ? done(dia) : 'As mesmas 5 cidades para todo mundo', dia],
     ['uf', 'Desafio diário - Estado', uf ? `${UF_NAMES[uf.uf]}. ${done(uf)}` : 'Um estado por dia. Clique para descobrir', uf],
-    ['make', 'Desafiar amigos', 'Escolha 5 cidades e mande o link'],
+    ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e mande o link'],
     ['livre', 'Treino', 'Todas as dificuldades, sem placar final'],
-  ].filter(([id]) => all || id !== current).map(([id, name, sub, ok]) =>
+  ].map(([id, name, sub, ok]) =>
     `<button data-go="${id}" class="mode${id === current ? ' cur' : ''}"${id === current ? ' aria-current="true"' : ''}><b>${name}</b>${ok ? icon('check') : ''}<small>${esc(sub)}</small></button>`).join('');
+}
+/* atalhos com desenho para os outros modos, no início e no fim da partida */
+function modeTiles(current) {
+  const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf);
+  return [
+    ['dia', 'Desafio diário\u00a0- Brasil', dia ? `Você fez ${total(dia)}` : 'As 5 cidades de hoje', () => stateArt(null)],
+    ['uf', 'Desafio diário\u00a0- Estado', uf ? `${UF_NAMES[uf.uf]}: ${total(uf)} pontos` : 'Qual será o de hoje?', () => uf ? stateArt(uf.uf) : stateArt(null, '?')],
+    ['livre', 'Treino', 'Jogue quantas quiser', trainingArt],
+  ].filter(([id]) => id !== current).map(([id, name, sub, art]) =>
+    `<button data-go="${id}" class="tile">${art()}<span><b>${name}</b><small>${esc(sub)}</small></span></button>`).join('');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
@@ -272,7 +282,7 @@ document.addEventListener('click', e => {
 let opener = null;
 function openDrawer(e) {
   opener = e?.currentTarget;
-  $('drawerList').innerHTML = modeList(S?.mode, true);
+  $('drawerList').innerHTML = modeList(S?.mode);
   $('drawer').hidden = false; $('menuBtn').setAttribute('aria-expanded', 'true');
   syncInert(); $('drawerNav').focus();
 }
@@ -281,9 +291,9 @@ function closeDrawer() {
   $('drawer').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false');
   syncInert(); opener?.focus({ preventScroll: true });
 }
-$('menuBtn').onclick = $('bMore').onclick = openDrawer;
+$('menuBtn').onclick = openDrawer;
 $('drawerBack').onclick = $('drawerClose').onclick = closeDrawer;
-$('dHelp').onclick = () => { closeDrawer(); showStart(); };
+$('dHelp').onclick = () => { closeDrawer(); showStart(); $('rules').open = true; };
 
 /* ---------- telas sobre o mapa ---------- */
 const SCREENS = ['start', 'end', 'loading', 'make', 'invite'];
@@ -310,10 +320,13 @@ function showStart() {
   stopTrip(); S = null; view.clearGuess(); view.clearResults();
   if (location.hash.startsWith('#desafio-')) history.replaceState(null, '', location.pathname + location.search);
   const done = finishedToday(KEYS.dia);
-  $('bDia').innerHTML = done ? 'Ver resultado de hoje' : 'Iniciar';
-  $('bDiaSub').textContent = done ? `Você fez ${total(done)} pontos. Novas cidades à meia-noite.` : 'Desafio diário - Brasil: as mesmas 5 cidades para todo mundo';
+  $('lead').textContent = done ? `Hoje você fez ${total(done)} pontos.` : `Ache no mapa as 5 cidades de hoje, ${longDate(today()).replaceAll(' ', '\u00a0')}.`;
+  $('bDia').textContent = done ? 'Ver resultado de hoje' : 'Iniciar';
+  $('bDiaSub').textContent = done ? 'Novas cidades à meia-noite.' : 'Desafio diário - Brasil: igual para todo mundo';
+  $('rules').open = false;
+  $('startModes').innerHTML = modeTiles('dia');
   openScreen('start');
-  view.frameHome(null, { beside: $('start').querySelector('.card') });
+  view.frameHome(null, { beside: $('start').querySelector('.intro') });
 }
 let toastTimer;
 function toast(text) {
@@ -340,7 +353,7 @@ $('recenter').onclick = () => {
 $('bDia').onclick = () => start('dia');
 for (const b of document.querySelectorAll('[data-home]')) b.onclick = showStart;
 const lookAtMap = () => { $('end').hidden = true; syncInert(); drawSummary(true); };
-$('look').onclick = $('endClose').onclick = lookAtMap;
+$('endClose').onclick = lookAtMap;
 $('end').addEventListener('click', e => { if (e.target.id === 'end') lookAtMap(); });
 
 /* ---------- desafio entre amigos ----------

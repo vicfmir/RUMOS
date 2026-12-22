@@ -36,12 +36,17 @@ const padding = (side = 20) => {
   return { paddingTopLeft: [side, top + 12], paddingBottomRight: [side, bottom + 12] };
 };
 
-/* na abertura, o Brasil fica centralizado no espaço ao lado do painel, quando há espaço */
+/* na abertura, o Brasil fica ao lado do painel no computador; no celular, o litoral da Bahia aparece pelos vãos do cobogó */
 export function frameHome(bounds, { beside } = {}) {
   const area = bounds || BRAZIL;
   if (!beside) { map.flyToBounds(area, { ...padding(12), duration: reduceMotion ? 0 : .6 }); return; }
-  const side = beside.offsetWidth < innerWidth * .7 ? beside.offsetWidth : 0;
-  map.stop().fitBounds(area, { paddingTopLeft: [side + 24, 24], paddingBottomRight: [24, 24], animate: false });
+  if (beside.offsetWidth > innerWidth * .7) {
+    const zoom = 5.25, wall = (innerHeight + beside.offsetHeight) / 2;
+    const center = map.project([-13, -41], zoom).subtract([0, wall - innerHeight / 2]);
+    map.stop().setView(map.unproject(center, zoom), zoom, { animate: false });
+    return;
+  }
+  map.stop().fitBounds(area, { paddingTopLeft: [beside.offsetWidth + 24, 24], paddingBottomRight: [24, 24], animate: false });
 }
 
 export function placeGuess(at, onMove) {

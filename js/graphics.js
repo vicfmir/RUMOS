@@ -67,3 +67,10 @@ export function resultMap(game) {
 ${marks.map(({ r, guess, city }) => r.d > 0 ? `<path class="leg" d="M${at(guess)}L${at(city)}" stroke-width="${(u * .7).toFixed(2)}" stroke-dasharray="${(u * .1).toFixed(2)} ${(u * 1.7).toFixed(2)}"/><circle class="guess" ${xy(guess)} r="${(u * 1.7).toFixed(2)}" stroke-width="${(u * .6).toFixed(2)}"/>` : '').join('')}
 ${marks.map(({ r, city }, i) => `<g style="--c:var(--b${band(r.p)})"><circle class="city" ${xy(city)} r="${(u * 3.7).toFixed(2)}" stroke-width="${(u * .8).toFixed(2)}"/><text ${xy(city, 'x', 'y')} dy=".36em" font-size="${(u * 5).toFixed(2)}">${i + 1}</text></g>`).join('')}</svg>`;
 }
+
+/* desenhos dos atalhos de modo: o contorno do Brasil ou de um estado, e um palpite ligado à cidade */
+export function stateArt(uf, label = '') {
+  const [x, y, w, h] = frame(uf, []), side = Math.max(w, h);
+  return `<svg class="art" viewBox="${(x - (side - w) / 2).toFixed(1)} ${(y - (side - h) / 2).toFixed(1)} ${side.toFixed(1)} ${side.toFixed(1)}" aria-hidden="true"><path class="land" d="${outline(uf)}" stroke-width="${uf ? .3 : 1.4}"/>${label ? `<text x="${(x + w * .58).toFixed(1)}" y="${(y + h * .48).toFixed(1)}" dy=".3em" font-size="${(side * .56).toFixed(1)}">${label}</text>` : ''}</svg>`;
+}
+export const trainingArt = () => `<svg class="art" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 42 36 21" fill="none" stroke="var(--sand)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray=".1 5"/><path d="${PIN}" transform="translate(12 43) scale(.62)" fill="${COLORS.guess}"/><path d="${PIN}" transform="translate(37 22) scale(.5)" fill="${COLORS.city}"/></svg>`;
