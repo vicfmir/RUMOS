@@ -23,9 +23,16 @@ test('toda cidade sorteável tem contorno, e a sede fica perto dele', () => {
 });
 
 test('o sorteio de um dia não muda', () => {
-  assert.deepEqual(names(drawBrazil(cities, '2026-12-22')), ['Caucaia/CE', 'Guarapari/ES', 'Guanambi/BA', 'São Lourenço/MG', 'Estreito/MA']);
+  assert.deepEqual(names(drawBrazil(cities, '2026-12-21')), ['Aracati/CE', 'Sorocaba/SP', 'Patrocínio/MG', 'Bonito/PE', 'Granja/CE']);
   assert.deepEqual(names(drawBrazil(cities, '2026-12-25')), ['Ipatinga/MG', 'Curitiba/PR', 'Biguaçu/SC', 'Jardim/CE', 'Itapuranga/GO']);
   for (const uf of ['RR', 'AP', 'MG']) assert.equal(new Set(drawState(cities, uf, '2026-12-22')).size, 5);
+});
+
+test('22/12/2026 foi sorteado de novo, sem repetir as cidades do primeiro sorteio', () => {
+  const first = ['Caucaia/CE', 'Guarapari/ES', 'Guanambi/BA', 'São Lourenço/MG', 'Estreito/MA'];
+  const now = drawBrazil(cities, '2026-12-22');
+  assert.equal(new Set([...first, ...names(now)]).size, 10);
+  assert.deepEqual(now.map(i => cities[i].tier), [1, 1, 2, 3, 3]);
 });
 
 test('curva de pontos', () => {
