@@ -39,24 +39,7 @@ for r in rows:
     cnt[t]+=1
     out.append([r['nome'],uf,round(float(r['latitude']),4),round(float(r['longitude']),4),t,int(r['codigo_ibge']),p,1 if mt else 0])
 print('tiers',cnt,file=sys.stderr)
-os.makedirs('/home/user/maptap/mun',exist_ok=True)
-tot=0;miss=0
-for code,uf in UF.items():
-    g=json.load(open(f'/tmp/dl2/mun-{code}.json'))
-    m={}
-    for f in g['features']:
-        geom=f['geometry'];polys=geom['coordinates'] if geom['type']=='MultiPolygon' else [geom['coordinates']]
-        rings=[]
-        for poly in polys:
-            s=dp(poly[0],0.003)
-            if len(s)>=4: rings.append([v for x,y in s for v in (round(x,3),round(y,3))])
-        m[f['properties']['id']]=rings
-    s=json.dumps(m,separators=(',',':'));tot+=len(s)
-    open(f'/home/user/maptap/mun/{uf}.json','w').write(s)
-codes=set()
-for uf in UF.values(): codes|=set(json.load(open(f'/home/user/maptap/mun/{uf}.json')).keys())
-miss=[o for o in out if str(o[5]) not in codes]
-print('poly bytes',tot,'missing',len(miss),[m[:2] for m in miss[:5]],file=sys.stderr)
+# divisas municipais: tools/build_shapes.py
 # states outline
 g=json.load(open('/tmp/dl/uf.json'));st={'type':'FeatureCollection','features':[]}
 for f in g['features']:
