@@ -24,7 +24,7 @@ export function track(ev, { mode = null, info = null, score = null } = {}) {
   insert('events', { aid, ev, mode, info, score }, { keepalive: true }).catch(() => {});
 }
 
-export async function showRanking(el, { code, me, title, limit = 100 }) {
+export async function showRanking(el, { code, me, title, limit = 100, empty = 'Ninguém jogou ainda. Seja o primeiro!' }) {
   const put = body => { el.innerHTML = `<h3>${esc(title)}</h3>${body}`; };
   el.hidden = false;
   if (!RANK.url) { title = 'Ranking'; put('<p>O ranking entra no ar em breve.</p>'); return; }
@@ -36,6 +36,6 @@ export async function showRanking(el, { code, me, title, limit = 100 }) {
     const list = await r.json();
     put(list.length
       ? `<ol>${list.map(x => `<li class="${x.name === me ? 'me' : ''}"><b>${esc(x.name)}</b><span class="tnum">${+x.total}</span></li>`).join('')}</ol>`
-      : '<p>Ninguém jogou ainda. Seja o primeiro!</p>');
+      : `<p>${esc(empty)}</p>`);
   } catch { put('<p>Não foi possível carregar o ranking. Tente de novo mais tarde.</p>'); }
 }
