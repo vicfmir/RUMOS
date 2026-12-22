@@ -1,0 +1,490 @@
+/* Telas e fluxo da partida: guess (palpite) → shown (resultado da rodada) → … → end (resumo). */
+import { SITE, RANK, UF_NAMES } from './config.js';
+import { cities, byCode, cityAt, loadCities, loadState, shapeOf, stateAt } from './data.js';
+import { contains, distance, nearest } from './geo.js';
+import { heroMap, resultMap, scoreBar } from './graphics.js';
+import * as view from './map.js';
+import { phrase } from './phrases.js';
+import { postScore, showRanking, track } from './ranking.js';
+import {
+  BONUS_NAMES, BRAZIL_SCALE, MULT, TIERS, TIER_NAMES, band, bonus, drawBrazil, drawOne, drawState,
+  emoji, percent, rankTitle, stateFrame, ufOfDay, verdict,
+} from './rules.js';
+import { $, countUp, esc, fmtKm, icon, longDate, num, plain, shortDate, store, today } from './util.js';
+
+/* As chaves e os campos salvos vêm das versões anteriores: mudar qualquer um apaga o progresso de quem já joga. */
+const KEYS = { dia: 'cade-dia3', uf: 'rumos-uf', best: 'cade-best', hint: 'cade-hint', name: 'rumos-name', made: 'rumos-made', draft: 'rumos-mk' };
+const saveKey = g => g.mode === 'amigo' ? 'rumos-ch-' + g.code : KEYS[g.mode];
+
+/* Partida: mode, day, q (cidades), i (rodada), res (resultados), phase, g (palpite [lat, lon]),
+   k (escala de pontos), b (área do mapa), uf, who e code (desafio entre amigos).
+   Resultado: c (cidade), g, d (km até a divisa), np (ponto da divisa [lon, lat]), p (%), p0 (% sem bônus),
+   bo (bônus), w (município marcado) e pts. */
+let S = null;
+
+const isTraining = () => S.mode === 'livre';
+const tierOf = i => isTraining() ? cities[S.q[i]].tier : TIERS[i];
+const multOf = i => isTraining() ? 1 : MULT[i];
+const total = (g = S) => g.res.reduce((sum, r) => sum + r.pts, 0);
+const modeName = g => ({
+  dia: 'Desafio diário - Brasil', uf: `Desafio diário - ${UF_NAMES[g.uf]}`, amigo: `Desafio de ${g.who}`, livre: 'Treino',
+})[g.mode];
+const finishedToday = key => { const g = store.get(key); return g?.day === today() && g.phase === 'end' ? g : null; };
+const event = (ev, extra) => track(ev, { mode: S?.mode, ...extra });
+const snapshot = () => window.claude?.hot?.snapshot?.(() => S);
+
+/* ---------- partida ---------- */
+function start(mode, invite = {}) {
+  const day = today();
+  const g = { mode, day, q: [], i: 0, res: [], phase: 'guess', g: null, k: BRAZIL_SCALE, b: null, uf: null, who: invite.who, code: invite.code };
+  if (mode === 'uf') {
+    g.uf = ufOfDay(Object.keys(UF_NAMES), day);
+    g.q = drawState(cities, g.uf, day);
+    ({ bounds: g.b, scale: g.k } = stateFrame(cities, g.uf));
+  } else if (mode === 'amigo') g.q = invite.q;
+  else if (mode === 'livre') g.q = [drawOne(cities, [])];
+  else g.q = drawBrazil(cities, day);
+
+  const saved = mode !== 'livre' && store.get(saveKey(g));
+  closeScreens();
+  if (saved && saved.phase === 'end' && (mode === 'amigo' || saved.day === day)) {
+    S = saved;
+    view.clearGuess();
+    render(); showEnd();
+    loadShapes().then(() => { if (S === saved) drawSummary(false); });
+    return;
+  }
+  S = g;
+  view.clearGuess();
+  prefetch(); render(); view.frameHome(S.b); showHint(); event('inicio');
+}
+const loadShapes = () => Promise.allSettled([...new Set(S.q.map(i => cities[i].uf))].map(loadState));
+/* adianta a divisa da próxima cidade para o resultado sair na hora */
+function prefetch() { const c = cities[S.q[S.res.length]]; if (c) loadState(c.uf).catch(() => {}); }
+
+function setGuess({ lat, lng }) {
+  if (S?.phase !== 'guess' || $('go').dataset.busy) return;
+  const first = !S.g;
+  S.g = [lat, lng];
+  $('toast').classList.remove('on');
+  view.placeGuess(S.g, p => { S.g = [p.lat, p.lng]; snapshot(); });
+  if (first) renderSheet(); else snapshot();
+}
+
+async function confirmGuess() {
+  const game = S, go = $('go'), ci = S.q[S.i], city = cities[ci], at = S.g, point = [at[1], at[0]];
+  go.disabled = true; go.dataset.busy = 1; go.textContent = 'Calculando…';
+  try {
+    await loadState(city.uf).catch(() => {});
+    const shape = shapeOf(ci), home = [city.lng, city.lat];
+    let d = 0, np = point;
+    if (!shape) { d = Math.max(0, distance(point, home) - 5); np = home; }
+    else if (!contains(shape, point)) ({ km: d, point: np } = nearest(shape, point));
+    const guessUf = d > 0 ? stateAt(point) : city.uf;
+    const w = d > 0 ? await cityAt(point, guessUf) : ci;
+    if (S !== game) return;   // trocou de modo enquanto calculava
+    const p0 = percent(d, S.k);
+    const bo = d > 0 ? bonus({ percent: p0, city, guess: point, guessUf, tier: tierOf(S.i), mode: S.mode }) : null;
+    const p = p0 + (bo?.v || 0);
+    S.res.push({ c: ci, g: at, d, np, p, p0, bo, w, pts: p * multOf(S.i) });
+    S.phase = 'shown'; S.g = null;
+    view.clearGuess();
+    if (isTraining()) S.q.push(drawOne(cities, S.q));
+    prefetch();
+  } finally { delete go.dataset.busy; }
+  render(true);
+}
+
+function next() {
+  if (isTraining() || S.i < 4) {
+    S.i++; S.phase = 'guess';
+    render(); view.frameHome(S.b);
+    return;
+  }
+  S.phase = 'end';
+  store.set(saveKey(S), S);
+  event('fim', { score: total() });
+  if (total() > (store.get(KEYS.best) || 0)) store.set(KEYS.best, total());
+  render(); showEnd();
+}
+
+/* ---------- cartão da pergunta e painel ---------- */
+const levelIcon = t => `<span class="lvl" aria-hidden="true">${[1, 2, 3].map(n => `<i class="${n <= t ? 'on' : ''}"></i>`).join('')}</span>`;
+
+function render(fresh) {
+  const training = isTraining(), end = S.phase === 'end', i = S.i, c = cities[S.q[i]], t = tierOf(i);
+  document.body.classList.remove('idle');
+  document.body.classList.toggle('treino', training);
+  $('score').innerHTML = `${total()}<small> / 1000</small>`;
+  $('prog').innerHTML = scoreBar(S.res, S.phase === 'guess' ? i : -1);
+  $('round').textContent = end ? 'Partida concluída' : training ? `Treino · cidade ${i + 1}`
+    : `Cidade ${i + 1} de 5` + (S.mode === 'uf' ? ` · ${UF_NAMES[S.uf]}` : '');
+  $('tier').innerHTML = levelIcon(t) + TIER_NAMES[t] + (training ? '' : ` <b>×${MULT[i]}</b>`);
+  $('city').textContent = end ? modeName(S) : c.name;
+  $('uf').textContent = c.uf;
+  $('uf').hidden = $('tier').hidden = end;
+  $('popl').hidden = S.phase !== 'shown' || !c.pop;
+  $('popl').innerHTML = `${icon('users')}${num(c.pop)} habitantes`;
+  renderSheet(fresh);
+  if (S.phase === 'guess') view.clearResults();
+  else if (S.phase === 'shown') view.drawResults([S.res[i]], { fit: fresh });
+  else drawSummary(false);
+}
+const drawSummary = fit => view.drawResults(S.res, { fit, summary: true });
+
+function renderSheet(fresh) {
+  const go = $('go'), say = $('say'), sheet = $('scard');
+  sheet.className = 'scard ' + S.phase;
+  if (S.phase === 'guess') {
+    go.textContent = 'Confirmar'; go.disabled = !S.g;
+    say.innerHTML = S.g ? '<strong>Boa escolha?</strong>Arraste o pino para ajustar ou confirme.'
+      : '<strong>Onde fica?</strong>Toque no mapa para marcar.';
+  } else if (S.phase === 'shown') renderResult(fresh);
+  else {
+    go.textContent = 'Ver resumo'; go.disabled = false;
+    say.innerHTML = `<strong>${total()} pontos</strong>Pinos claros são as cidades. Os coral são seus palpites.`;
+  }
+  snapshot();
+}
+
+function renderResult(fresh) {
+  const r = S.res[S.i], training = isTraining(), go = $('go');
+  go.textContent = training || S.i < 4 ? 'Próxima cidade' : 'Ver resultado'; go.disabled = false;
+  const where = r.d <= 0 ? 'Dentro do município' : `${fmtKm(r.d)} da divisa`;
+  const marked = r.d <= 0 || r.w == null || r.w === -2 ? '' : r.w === -1 ? 'Você marcou fora do Brasil'
+    : `Você marcou em ${cities[r.w].name} (${cities[r.w].uf})`;
+  const fun = phrase(r.d, r.c * 31 + S.i);
+  $('say').innerHTML = `<div class="res${fresh ? ' pop' : ''}" style="--p:${r.p};--c:var(--b${band(r.p)})">
+<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" pathLength="100"/><circle class="val" cx="32" cy="32" r="27" pathLength="100"/><text x="32" y="33" dy=".34em">${r.p}%</text></svg>
+<div class="head"><strong>${verdict(r.p)}</strong>${training ? '' : `<span class="gain tnum">+<span id="gain">${fresh ? 0 : r.pts}</span> ${r.pts === 1 ? 'ponto' : 'pontos'}</span>`}${r.bo ? `<span class="bonus">${icon('medal')}+${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</span>` : ''}</div>
+<ul class="facts"><li>${icon('ruler')}${esc(where)}</li>${marked ? `<li>${icon('map-pin')}${esc(marked)}</li>` : ''}</ul>
+<p class="fun">${esc(fun)}</p></div>`;
+  if (fresh && !training) countUp($('gain'), r.pts, 600);
+  if (fresh) $('live').textContent = `${verdict(r.p)} ${r.p} por cento${training ? '' : `, ${r.pts} pontos`}. ${where}. ${marked ? marked + '. ' : ''}${fun}`;
+}
+
+/* ---------- fim da partida ---------- */
+function showEnd() {
+  const t = total(), text = shareText();
+  $('endTitle').textContent = rankTitle(t);
+  $('endSub').textContent = `${modeName(S)} · ${longDate(S.day)}`;
+  $('endBar').innerHTML = scoreBar(S.res);
+  $('endMap').innerHTML = resultMap(S);
+  $('wa').href = whatsapp(text);
+  $('xx').href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
+  $('rows').innerHTML = S.res.map((r, i) => {
+    const c = cities[r.c];
+    const miss = r.d <= 0 ? 'dentro do município' : fmtKm(r.d) + (r.w >= 0 ? ` · marcou em ${cities[r.w].name}` : r.w === -1 ? ' · marcou fora do Brasil' : '');
+    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : ''}</div><em class="tnum">${r.pts}<small>/ ${100 * MULT[i]}</small></em></li>`;
+  }).join('');
+  drawRankEntry();
+  $('moreModes').innerHTML = modeList(S.mode);
+  resetCopy();
+  openScreen('end');
+  countUp($('endTotal'), t, 900);
+}
+
+const whatsapp = text => 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);   // o wa.me estraga os emojis no Android
+function shareText() {
+  const head = S.mode === 'uf' ? UF_NAMES[S.uf] : S.mode === 'amigo' ? `Desafio de ${S.who}` : 'Brasil 🇧🇷';
+  return [`RUMO - ${head}`, `Desafio ${shortDate(S.day)}`, S.res.map(r => r.p + emoji(r.p)).join(' '), `Score: ${total()}`,
+    S.mode === 'amigo' ? `${SITE}#desafio-${S.code}` : SITE].join('\n');
+}
+async function copyTo(button, text, done) {
+  try { await navigator.clipboard.writeText(text); } catch { return false; }
+  button.innerHTML = icon('check') + done;
+  return true;
+}
+const resetCopy = () => { $('copy').innerHTML = icon('copy') + 'Copiar resultado'; $('copied').textContent = ''; };
+$('copy').onclick = async () => {
+  const text = shareText();
+  event('compartilhar', { info: 'copiar' });
+  $('copied').textContent = await copyTo($('copy'), text, 'Copiado') ? 'Agora é só colar.' : 'Não deu para copiar. Selecione o texto: ' + text;
+};
+$('wa').addEventListener('click', () => event('compartilhar', { info: 'whatsapp' }));
+$('xx').addEventListener('click', () => event('compartilhar', { info: 'x' }));
+
+function drawRankEntry() {
+  const el = $('rk');
+  el.hidden = S.mode !== 'amigo';
+  if (el.hidden) return;
+  const game = S, me = store.get('rumos-rk-' + S.code), title = 'Ranking de hoje';
+  if (me || !RANK.url || S.day !== today()) { showRanking(el, { code: S.code, me, title }); return; }
+  el.innerHTML = `<h3>Entre no ranking</h3><p>Coloque seu nome para aparecer no ranking de hoje do desafio de ${esc(S.who)}.</p>
+<form><input maxlength="20" autocomplete="nickname" aria-label="Seu nome" placeholder="Seu nome" required><button>Entrar</button></form>`;
+  const form = el.querySelector('form'), input = form.elements[0], button = form.elements[1];
+  input.value = store.get(KEYS.name) || '';
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const name = input.value.trim().slice(0, 20);
+    if (!name) return;
+    button.disabled = true; button.textContent = 'Enviando…';
+    try {
+      await postScore({ challenge: game.code, day: game.day, name, total: total(game), rounds: game.res.map(r => r.p) });
+      store.set('rumos-rk-' + game.code, name); store.set(KEYS.name, name);
+      event('ranking', { score: total(game) });
+      showRanking(el, { code: game.code, me: name, title });
+    } catch {
+      button.disabled = false; button.textContent = 'Tentar de novo';
+      el.querySelector('p').textContent = 'Não foi possível entrar no ranking. Verifique a conexão e tente de novo.';
+    }
+  };
+}
+
+/* ---------- modos e menu ---------- */
+function modeList(current, all) {
+  const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf);
+  const done = g => `Feito hoje: ${total(g)} pontos`;
+  return [
+    ['dia', 'calendar-dots', 'Desafio diário - Brasil', dia ? done(dia) : 'As mesmas 5 cidades para todo mundo', dia],
+    ['uf', 'map-trifold', 'Desafio diário - Estado', uf ? `${UF_NAMES[uf.uf]}. ${done(uf)}` : 'Um estado por dia. Clique para descobrir', uf],
+    ['make', 'users-three', 'Desafiar amigos', 'Escolha 5 cidades e mande o link'],
+    ['livre', 'target', 'Treino', 'Todas as dificuldades, sem placar final'],
+  ].filter(([id]) => all || id !== current).map(([id, ic, name, sub, ok]) =>
+    `<button data-go="${id}" class="mode${id === current ? ' cur' : ''}"${id === current ? ' aria-current="true"' : ''}>${icon(ic)}<span><b>${name}</b><small>${esc(sub)}</small></span>${ok ? icon('check', 'ok') : ''}</button>`).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if (!b) return;
+  closeDrawer();
+  if (b.dataset.go === 'make') openMake(); else start(b.dataset.go);
+});
+let opener = null;
+function openDrawer(e) {
+  opener = e?.currentTarget;
+  $('drawerList').innerHTML = modeList(S?.mode, true);
+  $('drawer').hidden = false; $('menuBtn').setAttribute('aria-expanded', 'true');
+  syncInert(); $('drawerNav').focus();
+}
+function closeDrawer() {
+  if ($('drawer').hidden) return;
+  $('drawer').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false');
+  syncInert(); opener?.focus({ preventScroll: true });
+}
+$('menuBtn').onclick = $('bMore').onclick = openDrawer;
+$('drawerBack').onclick = $('drawerClose').onclick = closeDrawer;
+$('dHelp').onclick = () => { closeDrawer(); showStart(); };
+
+/* ---------- telas sobre o mapa ---------- */
+const SCREENS = ['start', 'end', 'loading', 'make', 'invite'];
+const openScreenId = () => SCREENS.find(id => !$(id).hidden);
+/* o que está atrás de uma tela aberta sai do teclado e do leitor de tela */
+function syncInert() {
+  const drawer = !$('drawer').hidden;
+  $('game').inert = drawer || !!openScreenId();
+  for (const id of SCREENS) $(id).inert = drawer;
+}
+function closeScreens() { for (const id of SCREENS) $(id).hidden = true; syncInert(); }
+function openScreen(id) {
+  closeScreens();
+  $(id).hidden = false; syncInert();
+  const card = $(id).querySelector('.card');
+  card.scrollTop = 0; card.focus({ preventScroll: true });
+}
+function leaveGame() {
+  document.body.classList.add('idle');
+  document.body.classList.remove('treino');
+}
+function showStart() {
+  leaveGame();
+  S = null; view.clearGuess(); view.clearResults();
+  if (location.hash.startsWith('#desafio-')) history.replaceState(null, '', location.pathname + location.search);
+  const done = finishedToday(KEYS.dia);
+  $('bDia').innerHTML = done ? 'Ver resultado de hoje' : icon('play') + 'Iniciar';
+  $('bDiaSub').textContent = done ? `Você fez ${total(done)} pontos. Novas cidades à meia-noite.` : 'Desafio diário - Brasil: as mesmas 5 cidades para todo mundo';
+  openScreen('start');
+}
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text; $('toast').classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 3500);
+}
+function showHint() {
+  if (store.get(KEYS.hint)) return;
+  store.set(KEYS.hint, 1);
+  setTimeout(() => S && !S.g && toast(matchMedia('(pointer: coarse)').matches ? 'Use dois dedos para aproximar o mapa' : 'Use a roda do mouse para aproximar o mapa'), 700);
+}
+
+$('go').onclick = () => {
+  if (!S) return;
+  if (S.phase === 'shown') next();
+  else if (S.phase === 'end') showEnd();
+  else if (S.g) confirmGuess();
+};
+$('recenter').onclick = () => { if (S && S.phase !== 'guess') view.drawResults(S.phase === 'end' ? S.res : [S.res[S.i]], { fit: true, summary: S.phase === 'end' }); else view.frameHome(S?.b); };
+$('bDia').onclick = () => start('dia');
+for (const b of document.querySelectorAll('[data-home]')) b.onclick = showStart;
+const lookAtMap = () => { $('end').hidden = true; syncInert(); drawSummary(true); };
+$('look').onclick = $('endClose').onclick = lookAtMap;
+$('end').addEventListener('click', e => { if (e.target.id === 'end') lookAtMap(); });
+
+/* ---------- desafio entre amigos ----------
+   O link leva o nome, a data e os códigos IBGE em base 36: #desafio-nome-AAAAMMDD-c1-c2-c3-c4-c5 */
+let draft = [], made = null;
+const madeToday = () => { const m = store.get(KEYS.made); return m?.day === today() ? m : null; };
+const slug = t => plain(t).replace(/[^a-z0-9]/g, '').slice(0, 20) || 'amigo';
+
+function openMake() {
+  leaveGame();
+  openScreen('make');
+  if (madeToday()) { showMade(madeToday()); return; }
+  draft = store.get(KEYS.draft) || [];
+  $('cname').value = store.get(KEYS.name) || ''; $('csearch').value = ''; $('hits').innerHTML = '';
+  $('makeForm').hidden = false; $('makeDone').hidden = true;
+  drawPicks();
+}
+function drawPicks() {
+  const full = draft.length === 5;
+  $('picks').innerHTML = MULT.map((m, k) => {
+    const c = cities[draft[k]];
+    return c ? `<li class="on"><span>×${m}</span><b>${esc(c.name)} <i>${c.uf}</i></b><button class="icon" data-rm="${k}" aria-label="Tirar ${esc(c.name)}">${icon('x')}</button></li>`
+      : `<li><span>×${m}</span>Escolha uma cidade</li>`;
+  }).join('');
+  $('searchBox').hidden = full;
+  $('mkGo').disabled = !(full && $('cname').value.trim());
+  store.set(KEYS.draft, draft);
+}
+$('picks').addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]');
+  if (!b) return;
+  draft.splice(+b.dataset.rm, 1); drawPicks(); $('csearch').focus();
+});
+$('cname').addEventListener('input', () => { store.set(KEYS.name, $('cname').value); drawPicks(); });
+let searchable = null;
+$('csearch').addEventListener('input', () => {
+  const t = plain($('csearch').value.trim());
+  if (t.length < 2) { $('hits').innerHTML = ''; return; }
+  searchable ||= cities.map(c => plain(c.name));
+  const starts = [], has = [];
+  searchable.forEach((name, i) => {
+    if (draft.includes(i)) return;
+    const at = name.indexOf(t);
+    if (at === 0) starts.push(i); else if (at > 0) has.push(i);
+  });
+  const byPop = (a, b) => cities[b].pop - cities[a].pop;
+  const hits = [...starts.sort(byPop), ...has.sort(byPop)].slice(0, 5);
+  $('hits').innerHTML = hits.map(i => `<button data-add="${i}"><b>${esc(cities[i].name)} <i>${cities[i].uf}</i></b><small class="tnum">${num(cities[i].pop)} hab.</small></button>`).join('')
+    || '<p class="fine">Nenhuma cidade com esse nome.</p>';
+});
+$('hits').addEventListener('click', e => {
+  const b = e.target.closest('[data-add]');
+  if (!b || draft.length >= 5) return;
+  draft.push(+b.dataset.add); $('csearch').value = ''; $('hits').innerHTML = '';
+  drawPicks();
+  if (draft.length < 5) $('csearch').focus(); else $('mkGo').focus();
+});
+$('mkGo').onclick = () => {
+  if (madeToday()) { showMade(madeToday()); return; }
+  const day = today();
+  const code = [slug($('cname').value), day.replace(/-/g, ''), ...draft.map(i => cities[i].id.toString(36))].join('-');
+  const m = { day, url: `${SITE}#desafio-${code}`, code };
+  store.set(KEYS.made, m); store.set(KEYS.draft, []);
+  showMade(m, true); event('criar_desafio');
+};
+function showMade(m, fresh) {
+  made = m;
+  $('mkLink').textContent = m.url;
+  $('makeForm').hidden = true; $('makeDone').hidden = false; $('mkRk').hidden = true;
+  $('mkCopy').innerHTML = icon('copy') + 'Copiar link';
+  $('mkMsg').textContent = fresh ? 'Desafio criado. Ele vale até meia-noite.' : 'Você já criou o desafio de hoje. Amanhã dá para criar outro.';
+  $('mkWa').href = whatsapp(`Te desafio no rumo! Escolhi 5 cidades do Brasil. Será que você acha no mapa? Vale só hoje.\n${m.url}`);
+}
+$('mkWa').addEventListener('click', () => event('compartilhar', { info: 'convite-whatsapp' }));
+$('mkCopy').onclick = async () => {
+  event('compartilhar', { info: 'convite-copiar' });
+  $('mkMsg').textContent = await copyTo($('mkCopy'), made.url, 'Link copiado') ? 'Agora é só colar na conversa.' : 'Não deu para copiar. Selecione o link acima.';
+};
+$('mkRank').onclick = () => showRanking($('mkRk'), { code: made.code, title: 'Ranking do seu desafio' });
+
+function readInvite() {
+  const m = /^#desafio-([a-z0-9]{1,20})-(\d{4})(\d\d)(\d\d)((?:-[a-z0-9]{3,6}){5})$/.exec(location.hash);
+  if (!m) return null;
+  const [, who, y, mo, d, codes] = m, q = codes.slice(1).split('-').map(x => byCode.get(parseInt(x, 36)));
+  if (q.includes(undefined) || new Set(q).size < 5) return null;
+  return { who: who[0].toUpperCase() + who.slice(1), q, code: `${who}-${y}${mo}${d}${codes}`, day: `${y}-${mo}-${d}` };
+}
+function showInvite(v) {
+  leaveGame();
+  const played = store.get('rumos-ch-' + v.code), old = v.day !== today();
+  $('invT').textContent = old ? `Desafio de ${v.who} encerrado` : `${v.who} te desafiou!`;
+  $('invP').textContent = old ? `Esse desafio valia só em ${longDate(v.day)}.${RANK.url ? ' Veja como ficou o ranking.' : ''}`
+    : played ? `Você já jogou e fez ${total(played)} pontos.` : `Ache as 5 cidades que ${v.who} escolheu. Vale até meia-noite. As últimas valem mais pontos.`;
+  $('invGo').hidden = old && !played;
+  $('invGo').textContent = played ? 'Ver meu resultado' : 'Aceitar desafio';
+  $('invGo').onclick = () => start('amigo', v);
+  $('invRk').hidden = !RANK.url;
+  if (RANK.url) showRanking($('invRk'), { code: v.code, me: store.get('rumos-rk-' + v.code), title: old ? 'Ranking final' : 'Ranking de hoje', limit: 5 });
+  openScreen('invite');
+}
+
+/* ---------- endereço, teclado e virada do dia ---------- */
+/* #reset no endereço apaga o progresso salvo neste aparelho (para testes) */
+function resetLocal() {
+  store.keys().filter(k => /^(cade|rumos)-/.test(k)).forEach(store.remove);
+  history.replaceState(null, '', location.pathname + location.search);
+  showStart(); toast('Progresso deste aparelho apagado');
+}
+addEventListener('hashchange', () => {
+  if (!cities.length) return;
+  if (location.hash === '#reset') { resetLocal(); return; }
+  const v = readInvite();
+  if (v) showInvite(v);
+});
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('drawer').hidden) closeDrawer(); else if (!$('end').hidden) lookAtMap(); return; }
+  const free = document.activeElement === document.body || document.activeElement === $('map');
+  if (e.key === 'Enter' && !e.repeat && free && $('drawer').hidden && !openScreenId() && !$('go').disabled) { e.preventDefault(); $('go').click(); }
+});
+let currentDay = today();
+function checkDay() {
+  if (today() === currentDay || !cities.length) return;
+  currentDay = today();
+  if ((S?.mode === 'dia' || S?.mode === 'uf') && S.phase !== 'end') { toast('Virou o dia: as cidades mudaram'); showStart(); return; }
+  if (!$('start').hidden) showStart();
+  else if (!$('invite').hidden) { const v = readInvite(); if (v) showInvite(v); }
+}
+setInterval(checkDay, 30000);
+addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
+new ResizeObserver(() => {
+  const root = document.documentElement.style;
+  root.setProperty('--top-h', $('top').offsetHeight + 'px'); root.setProperty('--sheet-h', $('sheet').offsetHeight + 'px');
+}).observe($('top'));
+new ResizeObserver(() => document.documentElement.style.setProperty('--sheet-h', $('sheet').offsetHeight + 'px')).observe($('sheet'));
+
+/* ---------- abertura ---------- */
+/* até 22/12/2026, municípios sem contorno gravavam resultados quebrados: apaga esses para a partida poder ser refeita */
+function dropBroken() {
+  store.keys().filter(k => /^(cade-dia3|rumos-uf|rumos-ch-.*)$/.test(k) && store.get(k)?.res?.some(r => !r.np)).forEach(store.remove);
+}
+/* a prévia dentro do Claude devolve a partida em andamento depois de uma atualização da página */
+const usable = g => g && Array.isArray(g.q) && g.q.every(i => cities[i]) && Array.isArray(g.res) && g.res.every(r => 'pts' in r && r.np)
+  && (g.mode === 'livre' || g.day === today() || g.phase === 'end');
+
+async function boot(saved) {
+  $('loading').classList.remove('failed');
+  $('loadMsg').textContent = 'Carregando o mapa…';
+  try { await loadCities(); } catch {
+    $('loading').classList.add('failed');
+    $('loadMsg').textContent = 'Não foi possível carregar o mapa. Verifique sua conexão e tente de novo.';
+    return;
+  }
+  view.createMap(setGuess);
+  $('hero').innerHTML = heroMap();
+  dropBroken();
+  const from = /^#desafio-/.test(location.hash) ? 'convite' : referrer();
+  if (location.hash === '#reset') resetLocal();
+  else if (usable(saved)) {
+    S = saved; closeScreens();
+    await loadShapes();
+    const g = S.g; S.g = null;
+    render(S.phase === 'shown');
+    if (g) setGuess({ lat: g[0], lng: g[1] });
+    if (S.phase === 'end') showEnd();
+  } else { const v = readInvite(); if (v) showInvite(v); else showStart(); }
+  event('abrir', { info: from });
+}
+function referrer() {
+  try { return new URL(document.referrer).hostname.replace(/^www\./, '').slice(0, 40); } catch { return 'direto'; }
+}
+$('retry').onclick = () => boot(null);
+if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);

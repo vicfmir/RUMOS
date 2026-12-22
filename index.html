@@ -4,611 +4,175 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>rumo</title>
+<meta name="description" content="Jogo diário de geografia: ache 5 cidades do Brasil no mapa de satélite e some até 1.000 pontos.">
 <meta name="claude:search" content="rumo é um jogo de geografia em que você toca num mapa de satélite do Brasil para achar cidades. São 5 cidades por partida, de fáceis a difíceis, com multiplicador de pontos e total de até 1000. Marcar dentro do município vale 100%. Tem desafio do dia e resultado para copiar e compartilhar, no estilo de jogos de adivinhar locais no mapa.">
 <meta name="theme-color" content="#0e343d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-16 -42 32 44%22%3E%3Cpath d=%22M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z%22 fill=%22%23ff7a59%22/%3E%3Cpath d=%22M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z%22 fill=%22%23fbf5ea%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-<style>
-/* Tokens (escala Tailwind): espaço 4/8/12/16/24px, raios 8/12/16/24px.
-   Visual: vidro verde-escuro sobre o satélite, amarelo como ação principal. */
-:root{color-scheme:dark;
- /* rumo: terras do Brasil. Azul-petróleo (mar e rios), terracota (barro e telhado), areia (praia e cerrado), coral para a diversão. */
- --glass:rgba(14,52,61,.88);--solid:#0e343d;--raise:#174651;--line:rgba(241,227,200,.16);
- --ink:#fbf5ea;--muted:#b9c9c6;--acc:#ff7a59;--acc-ink:#2a0d05;--sand:#f1e3c8;--terra:#c8553d;
- --easy:#8fd6c6;--mid:#f1d3a1;--hard:#ef8a6b;
- --b1:#5fd0b8;--b2:#f1d3a1;--b3:#f29a6b;--b4:#e0523f;
- --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
-body{background:var(--solid);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
-button{font:800 16px/1 Nunito,system-ui,sans-serif;border:0;border-radius:12px;min-height:48px;padding:0 20px;cursor:pointer;color:var(--acc-ink);background:var(--acc);transition:transform .15s ease-out,background-color .15s,opacity .15s}
-button:active{transform:scale(.97)}
-button:disabled{opacity:.35;cursor:default;transform:none}
-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-button.ghost{background:rgba(255,255,255,.08);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
-.tnum{font-variant-numeric:tabular-nums}
-[hidden]{display:none!important}
-.toast[hidden]{display:block!important}
-
-#map{position:fixed;inset:0;background:#163a4a;cursor:crosshair}
-.leaflet-container{font:inherit;background:#163a4a}
-.leaflet-control-attribution{font-size:10px;background:rgba(14,52,61,.65)!important;color:#d8e2df!important;margin-bottom:var(--safe-b)!important}
-.leaflet-control-attribution a{color:#cbd5d1}
-.leaflet-top.leaflet-right{top:calc(var(--top-h,170px) + 8px)}
-.leaflet-bar{border:0!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important;border-radius:12px!important;overflow:hidden}
-.leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:20px!important;background:var(--glass)!important;color:var(--ink)!important;border-color:var(--line)!important}
-
-/* cartão da pergunta */
-.top{position:fixed;z-index:500;left:0;right:0;top:0;padding:calc(12px + var(--safe-t)) 12px 0;pointer-events:none}
-.qcard{pointer-events:auto;max-width:560px;margin:0 auto;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:12px 16px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.brand{display:flex;align-items:center;gap:8px;font:800 16px/1 "Baloo 2",system-ui,sans-serif;letter-spacing:-.01em}
-.brand svg{flex:none}
-.brand b{flex:1}.brand b span{color:var(--acc)}
-.menu{flex:none;width:36px;height:36px;min-height:36px;padding:0;margin:-6px 0 -6px -6px;border-radius:10px;background:transparent;color:var(--ink);display:grid;place-items:center}
-.drawer{position:fixed;z-index:1200;inset:0;display:flex}
-.drawer[hidden]{display:none!important}
-.drawer .back{flex:1;background:rgba(5,15,11,.55)}
-.drawer nav{order:-1;width:min(320px,86vw);height:100%;background:var(--solid);border-right:1px solid var(--line);padding:calc(16px + var(--safe-t)) 16px 16px;overflow:auto;animation:slide .2s ease-out;display:flex;flex-direction:column;gap:8px}
-@keyframes slide{from{transform:translateX(-100%)}to{transform:none}}
-.drawer h2{margin:0 0 8px;font:800 26px/1 "Baloo 2",system-ui,sans-serif}.drawer h2 span{color:var(--acc)}
-.drawer nav button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:10px 14px;min-height:60px;text-align:left;line-height:1.2;background:var(--raise);color:var(--ink)}
-.drawer nav button span{font-weight:600;font-size:13px;color:var(--muted)}
-.drawer nav button.cur{box-shadow:inset 0 0 0 2px var(--acc)}
-.howto{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
-.howto li{display:flex;gap:12px;align-items:flex-start;color:var(--ink)}
-.howto b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--acc-ink);font-weight:800}
-.more{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
-.more h3{margin:0 0 10px;font:800 18px/1.1 "Baloo 2",system-ui,sans-serif}
-.more .stack button{min-height:56px}
-body.treino .prog,body.treino #score{display:none}
-.score{font:800 16px/1 Nunito,sans-serif;color:var(--acc)}
-.score small{color:var(--muted);font-weight:700}
-.prog{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0 10px}
-.prog i{height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
-.prog i::after{content:"";position:absolute;inset:0;width:var(--w,0%);background:var(--c,var(--acc));transition:width .5s ease-out}
-.prog i.now{box-shadow:0 0 0 2px rgba(255,122,89,.7)}
-.meta{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--muted)}
-.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800;color:#0e343d;background:var(--easy)}
-.chip.t2{background:var(--mid)}.chip.t3{background:var(--hard)}
-.city{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:4px}
-.city h2{margin:0;font:800 clamp(28px,7.5vw,40px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em}
-.uf{font:800 15px/1 Nunito,sans-serif;border-radius:8px;padding:4px 8px;background:rgba(255,255,255,.12);color:var(--ink)}
-
-/* painel de ação */
-.sheet{position:fixed;z-index:500;left:0;right:0;bottom:0;padding:0 12px calc(12px + var(--safe-b));pointer-events:none}
-.scard{pointer-events:auto;max-width:560px;margin:0 auto;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 -6px 30px rgba(0,0,0,.3)}
-.say{flex:1;font-size:15px;line-height:1.35;color:var(--muted)}
-.say strong{display:block;color:var(--ink);font:800 21px/1.15 "Baloo 2",system-ui,sans-serif}
-.say .gain{color:var(--acc);font-weight:800}
-.say .who{display:block;font-size:14px;color:var(--muted)}
-.say .fun{display:block;color:var(--ink);font-weight:700;margin-top:2px}
-.popl{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--sand)}
-body.idle .top,body.idle .sheet{visibility:hidden}
-.res{display:flex;align-items:center;gap:12px;flex:1}
-.ring{--p:0;--c:var(--b1);flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.12) 0);position:relative}
-.ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--solid)}
-.ring span{position:relative;font:800 15px/1 Nunito,sans-serif}
-.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
-@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-
-/* pinos */
-.pin{width:32px;height:44px}
-.pin svg{display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
-.pin.drop svg{animation:drop .35s cubic-bezier(.2,1.4,.5,1)}
-@keyframes drop{from{transform:translateY(-18px);opacity:0}to{transform:none;opacity:1}}
-.lbl{background:var(--solid);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:800 13px/1.2 Nunito,sans-serif;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-.lbl::before{display:none}
-.glbl{background:var(--acc);color:var(--acc-ink);border-color:transparent}
-
-/* telas sobre o mapa */
-.ov{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));background:rgba(5,15,11,.55)}
-.ov[hidden]{display:none}
-.card{background:var(--solid);border:1px solid var(--line);border-radius:24px;padding:24px;width:min(440px,100%);max-height:100%;overflow:auto;box-shadow:0 25px 50px rgba(0,0,0,.5);animation:rise .25s ease-out}
-@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
-.card h1{margin:12px 0 8px;font:800 40px/1 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em}
-.card h1 span{color:var(--acc)}
-.tiles{height:14px;margin:-24px -24px 20px;border-radius:24px 24px 0 0;background:radial-gradient(circle at 50% 50%,var(--terra) 0 3px,transparent 3.5px) 0 0/14px 14px,linear-gradient(45deg,transparent 46%,rgba(241,227,200,.35) 47% 53%,transparent 54%) 0 0/14px 14px,linear-gradient(-45deg,transparent 46%,rgba(241,227,200,.35) 47% 53%,transparent 54%) 0 0/14px 14px,var(--raise)}
-.tag{font-weight:800;color:var(--sand);margin:-4px 0 12px}
-.card p{margin:0 0 16px;color:var(--muted)}
-.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 20px}
-.ladder div{border-radius:8px;padding:8px 2px;text-align:center;font-size:12px;font-weight:800;color:#0e343d;background:var(--easy);line-height:1.2}
-.ladder .t2{background:var(--mid)}.ladder .t3{background:var(--hard)}
-.ladder b{display:block;font-size:18px}
-.stack{display:grid;gap:8px}
-.stack button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:12px 16px;min-height:64px;text-align:left;line-height:1.2}
-.stack button span{font-weight:600;font-size:14px;opacity:.75}
-.fine{font-size:13px;color:var(--muted);margin:16px 0 0}
-.stack button.alt{background:var(--raise);color:var(--ink)}
-.stack button.alt span{opacity:.8}
-a.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;font:800 16px/1 Nunito,system-ui,sans-serif;text-decoration:none;color:#fff;transition:transform .15s}
-a.btn:active{transform:scale(.97)}
-a.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
-a.wa{background:#1f8f5f}a.xx{background:#000;box-shadow:inset 0 0 0 1px var(--line)}
-a.btn svg{flex:none}
-.field{display:grid;gap:4px;margin:0 0 12px;font-size:14px;font-weight:700;color:var(--muted)}
-.field input{font:600 16px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:0 14px}
-.field input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-.hits{display:grid;gap:4px;margin:-6px 0 12px}
-.hits button{min-height:44px;justify-content:flex-start;text-align:left;background:var(--raise);color:var(--ink);font-weight:700;padding:0 14px}
-.hits button i{font-style:normal;color:var(--muted);margin-left:6px}
-.picks{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px;counter-reset:n}
-.picks li{display:flex;align-items:center;gap:10px;min-height:44px;border-radius:12px;padding:0 4px 0 12px;border:1px dashed var(--line);color:var(--muted);font-weight:700}
-.picks li.on{border-style:solid;background:var(--raise);color:var(--ink)}
-.picks li b{flex:1}.picks li small{font-weight:800;color:var(--sand)}
-.picks li button{min-height:36px;padding:0 12px;background:transparent;color:var(--muted);font-size:14px}
-.rank{margin:16px 0 0;padding:14px 16px;border-radius:16px;background:var(--raise)}
-.rank h3{margin:0 0 8px;font:800 20px/1.1 "Baloo 2",system-ui,sans-serif}
-.rank ol{list-style:none;margin:0;padding:0;counter-reset:r}
-.rank li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-weight:700;counter-increment:r}
-.rank li::before{content:counter(r)"º";width:2em;color:var(--muted)}
-.rank li b{flex:1;font-weight:700}.rank li.me{color:var(--acc)}
-.rank form{display:flex;gap:8px}.rank input{flex:1;font:600 16px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--solid);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:0 14px}
-.rank p{margin:0 0 10px;color:var(--muted);font-size:14px}
-.linkbox{word-break:break-all;background:var(--raise);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px;color:var(--sand)}
-
-.end h2{margin:0;font:800 30px/1.05 "Baloo 2",system-ui,sans-serif}
-.end .sub{color:var(--muted);font-weight:700;font-size:14px;margin:4px 0 0}
-.big{display:flex;align-items:baseline;gap:6px;margin:16px 0 4px;font:800 64px/1 "Baloo 2",system-ui,sans-serif;color:var(--sand)}
-.big small{font-size:22px;color:var(--muted)}
-.rows{margin:12px 0 0}
-.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.row .dot{grid-row:span 2;width:12px;height:12px;border-radius:50%;background:var(--c)}
-.row b{font-weight:800}
-.row b i{font-style:normal;color:var(--muted);font-weight:700;font-size:13px;margin-left:4px}
-.row em{grid-row:span 2;font-style:normal;font:800 18px/1 Nunito,sans-serif;text-align:right}
-.row small{color:var(--muted);font-size:13px}
-.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:20px}
-.acts .wide{grid-column:1/-1}
-#copied{min-height:20px;margin:8px 0 0;text-align:center;font-size:14px;font-weight:700;color:var(--b1)}
-
-.toast{position:fixed;z-index:600;left:50%;top:calc(var(--top-h,170px) + 20px);pointer-events:none;transform:translateX(-50%);background:var(--solid);border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:14px;padding:8px 16px;border-radius:99px;box-shadow:0 8px 20px rgba(0,0,0,.4);white-space:nowrap;transition:opacity .3s}
-.toast[hidden]{display:block;opacity:0;pointer-events:none}
-.loadbox{text-align:center}
-.loadbox p{color:var(--ink);font-weight:700;margin:12px 0}
-.bar{width:220px;height:6px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin:0 auto}
-.bar div{height:100%;width:0;background:var(--acc);transition:width .2s}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media(min-width:900px){.top,.sheet{padding-left:24px;padding-right:24px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="rumo: ache cidades do Brasil no mapa">
+<meta property="og:description" content="5 cidades por dia, as mesmas para todo mundo. Quantos pontos você faz?">
+<meta property="og:url" content="https://vicfmir.github.io/RUMOS/">
+<meta property="og:image" content="https://vicfmir.github.io/RUMOS/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="data.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/app.js">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="vendor/leaflet.js" defer></script>
+<script src="js/app.js" type="module"></script>
 </head>
 <body class="idle">
-<div id="map" role="application" aria-label="Mapa de satélite do Brasil sem nomes de cidades nem divisas. Toque para marcar seu palpite."></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="mark-pin" viewBox="-15 -41.5 30 41.5"><path d="M0 0C-4.2-9.5-15-14-15-26.5a15 15 0 0 1 30 0C15-14 4.2-9.5 0 0z" fill="#ff7a59"/><circle cy="-26.5" r="10.2" fill="#fbf5ea"/><g transform="translate(0 -26.5) rotate(45)"><path d="M-3 0 0-8.4 3 0z" fill="#0e343d"/><path d="M-3 0 0 8.4 3 0z" fill="#e2a48e"/></g></symbol>
+<symbol id="wordmark" viewBox="0 -2 232.4 74.1"><path d="M17 15.8V27.2H0V13.2Q0 10.3 1.6 8.1Q3.1 6 5.6 4.4Q9.1 2.3 13.8 1.2Q18.5 0.1 23.5 0.1Q34.4 0.1 34.4 7.8Q34.4 9.6 33.9 11.2Q33.4 12.7 32.7 13.8Q31.7 13.6 30.3 13.5Q28.9 13.4 27.2 13.4Q24.7 13.4 21.9 14Q19.1 14.6 17 15.8ZM0 23.7H17V50Q15.9 50.3 13.9 50.6Q11.8 50.9 9.4 50.9Q4.5 50.9 2.3 49.2Q0 47.5 0 42.9ZM41.1 30.8V24.2H58.1V30.8Q58.1 34.8 60.2 36.6Q62.2 38.4 65.9 38.4Q68.2 38.4 69.7 38Q71.2 37.6 71.9 37.2V24.2H88.9V39.7Q88.9 42.2 87.9 44Q86.8 45.9 84.7 47.2Q81.2 49.4 76.3 50.5Q71.5 51.7 65.8 51.7Q58.6 51.7 53 49.5Q47.4 47.4 44.2 42.8Q41.1 38.2 41.1 30.8ZM88.9 28.5H71.9V1.7Q73 1.4 75 1.1Q77.1 0.8 79.5 0.8Q84.5 0.8 86.7 2.4Q88.9 4.1 88.9 8.8ZM58.1 28.5H41.1V1.7Q42.2 1.4 44.2 1.1Q46.3 0.8 48.7 0.8Q53.7 0.8 55.9 2.4Q58.1 4.1 58.1 8.8ZM144.9 16.7V28H127.9V19Q127.9 16 126.2 14.6Q124.4 13.3 121.9 13.3Q120 13.3 118.6 13.8Q117.2 14.4 116.3 14.9V28H99.3V12.8Q99.3 10.1 100.4 8.4Q101.6 6.7 103.6 5.3Q107 2.9 112 1.4Q117.1 0 122.6 0Q127.3 0 131.6 1.4Q135.9 2.9 139.4 6.1Q140.2 6.8 141.1 7.5Q141.9 8.2 142.3 9Q143.4 10.7 144.2 12.7Q144.9 14.7 144.9 16.7ZM173.5 18.5V28H156.5V19Q156.5 16 154.9 14.6Q153.3 13.3 150.7 13.3Q148.8 13.3 147.1 14Q145.4 14.8 144.3 15.7L135 6.2Q138.5 3.7 142.8 1.8Q147 0 153.3 0Q158.4 0 163 1.8Q167.7 3.6 170.6 7.6Q173.5 11.7 173.5 18.5ZM99.3 23.7H116.3V50Q115.2 50.3 113.1 50.6Q111.1 50.9 108.7 50.9Q103.8 50.9 101.5 49.2Q99.3 47.5 99.3 42.9ZM127.9 23.7H144.9V50Q143.8 50.3 141.8 50.6Q139.7 50.9 137.3 50.9Q132.4 50.9 130.2 49.2Q127.9 47.5 127.9 42.9ZM156.5 23.7H173.5V50Q172.4 50.3 170.4 50.6Q168.3 50.9 165.9 50.9Q161 50.9 158.8 49.2Q156.5 47.5 156.5 42.9Z" fill="currentColor"/><g transform="translate(206.0 71.7) scale(1.753)"><path d="M0 0C-4.2-9.5-15-14-15-26.5a15 15 0 0 1 30 0C15-14 4.2-9.5 0 0z" fill="#ff7a59"/><circle cy="-26.5" r="10.2" fill="#fbf5ea"/><g transform="translate(0 -26.5) rotate(45)"><path d="M-3 0 0-8.4 3 0z" fill="#0e343d"/><path d="M-3 0 0 8.4 3 0z" fill="#e2a48e"/></g></g></symbol>
+<symbol id="i-list" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128ZM40,76H216a12,12,0,0,0,0-24H40a12,12,0,0,0,0,24ZM216,180H40a12,12,0,0,0,0,24H216a12,12,0,0,0,0-24Z"/></symbol>
+<symbol id="i-x" viewBox="0 0 256 256"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></symbol>
+<symbol id="i-play" viewBox="0 0 256 256"><path d="M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z"/></symbol>
+<symbol id="i-calendar-dots" viewBox="0 0 256 256"><path d="M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Zm92-76a16,16,0,1,1-16-16A16,16,0,0,1,144,128Zm48,0a16,16,0,1,1-16-16A16,16,0,0,1,192,128ZM96,176a16,16,0,1,1-16-16A16,16,0,0,1,96,176Zm48,0a16,16,0,1,1-16-16A16,16,0,0,1,144,176Zm48,0a16,16,0,1,1-16-16A16,16,0,0,1,192,176Z"/></symbol>
+<symbol id="i-map-trifold" viewBox="0 0 256 256"><path d="M231.38,46.54a12,12,0,0,0-10.29-2.18L161.4,59.28l-60-30a12,12,0,0,0-8.28-.91l-64,16A12,12,0,0,0,20,56V200a12,12,0,0,0,14.91,11.64L94.6,196.72l60,30a12,12,0,0,0,8.28.91l64-16A12,12,0,0,0,236,200V56A12,12,0,0,0,231.38,46.54ZM108,59.42l40,20V196.58l-40-20Zm-64,6,40-10V174.63l-40,10ZM212,190.63l-40,10V81.37l40-10Z"/></symbol>
+<symbol id="i-users-three" viewBox="0 0 256 256"><path d="M164.38,181.1a52,52,0,1,0-72.76,0,75.89,75.89,0,0,0-30,28.89,12,12,0,0,0,20.78,12,53,53,0,0,1,91.22,0,12,12,0,1,0,20.78-12A75.89,75.89,0,0,0,164.38,181.1ZM100,144a28,28,0,1,1,28,28A28,28,0,0,1,100,144Zm147.21,9.59a12,12,0,0,1-16.81-2.39c-8.33-11.09-19.85-19.59-29.33-21.64a12,12,0,0,1-1.82-22.91,20,20,0,1,0-24.78-28.3,12,12,0,1,1-21-11.6,44,44,0,1,1,73.28,48.35,92.18,92.18,0,0,1,22.85,21.69A12,12,0,0,1,247.21,153.59Zm-192.28-24c-9.48,2.05-21,10.55-29.33,21.65A12,12,0,0,1,6.41,136.79,92.37,92.37,0,0,1,29.26,115.1a44,44,0,1,1,73.28-48.35,12,12,0,1,1-21,11.6,20,20,0,1,0-24.78,28.3,12,12,0,0,1-1.82,22.91Z"/></symbol>
+<symbol id="i-users" viewBox="0 0 256 256"><path d="M125.18,156.94a64,64,0,1,0-82.36,0,100.23,100.23,0,0,0-39.49,32,12,12,0,0,0,19.35,14.2,76,76,0,0,1,122.64,0,12,12,0,0,0,19.36-14.2A100.33,100.33,0,0,0,125.18,156.94ZM44,108a40,40,0,1,1,40,40A40,40,0,0,1,44,108Zm206.1,97.67a12,12,0,0,1-16.78-2.57A76.31,76.31,0,0,0,172,172a12,12,0,0,1,0-24,40,40,0,1,0-10.3-78.67,12,12,0,1,1-6.16-23.19,64,64,0,0,1,57.64,110.8,100.23,100.23,0,0,1,39.49,32A12,12,0,0,1,250.1,205.67Z"/></symbol>
+<symbol id="i-target" viewBox="0 0 256 256"><path d="M229.26,90.4a108,108,0,0,1-177.63,114A108,108,0,0,1,195.41,43.63l20.1-20.11a12,12,0,0,1,17,17l-96,96a12,12,0,1,1-17-17l24-24a36,36,0,1,0,19.76,39.65,12,12,0,0,1,23.53,4.74,60,60,0,1,1-25.73-62L178.3,60.74a84,84,0,1,0,28.46,38,12,12,0,1,1,22.5-8.35Z"/></symbol>
+<symbol id="i-question" viewBox="0 0 256 256"><path d="M144,180a16,16,0,1,1-16-16A16,16,0,0,1,144,180Zm92-52A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128ZM128,64c-24.26,0-44,17.94-44,40v4a12,12,0,0,0,24,0v-4c0-8.82,9-16,20-16s20,7.18,20,16-9,16-20,16a12,12,0,0,0-12,12v8a12,12,0,0,0,23.73,2.56C158.31,137.88,172,122.37,172,104,172,81.94,152.26,64,128,64Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 256 256"><path d="M216,28H88A12,12,0,0,0,76,40V76H40A12,12,0,0,0,28,88V216a12,12,0,0,0,12,12H168a12,12,0,0,0,12-12V180h36a12,12,0,0,0,12-12V40A12,12,0,0,0,216,28ZM156,204H52V100H156Zm48-48H180V88a12,12,0,0,0-12-12H100V52H204Z"/></symbol>
+<symbol id="i-whatsapp-logo" viewBox="0 0 256 256"><path d="M187.3,159.06A36.09,36.09,0,0,1,152,188a84.09,84.09,0,0,1-84-84A36.09,36.09,0,0,1,96.94,68.7,12,12,0,0,1,110,75.1l11.48,23a12,12,0,0,1-.75,12l-8.52,12.78a44.56,44.56,0,0,0,20.91,20.91l12.78-8.52a12,12,0,0,1,12-.75l23,11.48A12,12,0,0,1,187.3,159.06ZM236,128A108,108,0,0,1,78.77,224.15L46.34,235A20,20,0,0,1,21,209.66l10.81-32.43A108,108,0,1,1,236,128Zm-24,0A84,84,0,1,0,55.27,170.06a12,12,0,0,1,1,9.81l-9.93,29.79,29.79-9.93a12.1,12.1,0,0,1,3.8-.62,12,12,0,0,1,6,1.62A84,84,0,0,0,212,128Z"/></symbol>
+<symbol id="i-x-logo" viewBox="0 0 256 256"><path d="M218.12,209.56l-61-95.8,59.72-65.69a12,12,0,0,0-17.76-16.14L143.81,92.77,106.12,33.56A12,12,0,0,0,96,28H48A12,12,0,0,0,37.88,46.44l61,95.8L39.12,207.93a12,12,0,1,0,17.76,16.14l55.31-60.84,37.69,59.21A12,12,0,0,0,160,228h48a12,12,0,0,0,10.12-18.44ZM166.59,204,69.86,52H89.41l96.73,152Z"/></symbol>
+<symbol id="i-map-pin" viewBox="0 0 256 256"><path d="M128,60a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,60Zm0,64a20,20,0,1,1,20-20A20,20,0,0,1,128,124Zm0-112a92.1,92.1,0,0,0-92,92c0,77.36,81.64,135.4,85.12,137.83a12,12,0,0,0,13.76,0,259,259,0,0,0,42.18-39C205.15,170.57,220,136.37,220,104A92.1,92.1,0,0,0,128,12Zm31.3,174.71A249.35,249.35,0,0,1,128,216.89a249.35,249.35,0,0,1-31.3-30.18C80,167.37,60,137.31,60,104a68,68,0,0,1,136,0C196,137.31,176,167.37,159.3,186.71Z"/></symbol>
+<symbol id="i-ruler" viewBox="0 0 256 256"><path d="M238.15,70.54,185.46,17.86a20,20,0,0,0-28.29,0L17.85,157.17a20,20,0,0,0,0,28.29l52.69,52.68a20,20,0,0,0,28.29,0L238.15,98.83A20,20,0,0,0,238.15,70.54ZM84.68,218.34l-47-47L64,145l23.52,23.52a12,12,0,0,0,17-17L81,128l15-15,23.51,23.52a12,12,0,0,0,17-17L113,96l15-15,23.52,23.52a12,12,0,0,0,17-17L145,64l26.35-26.34,47,47Z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></symbol>
+<symbol id="i-minus" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z"/></symbol>
+<symbol id="i-medal" viewBox="0 0 256 256"><path d="M220,96A92,92,0,1,0,68,165.69V240a12,12,0,0,0,17.37,10.73L128,229.42l42.64,21.31A12,12,0,0,0,188,240V165.69A91.86,91.86,0,0,0,220,96ZM60,96a68,68,0,1,1,68,68A68.07,68.07,0,0,1,60,96ZM164,220.59l-30.64-15.32a12,12,0,0,0-10.74,0L92,220.58V180.66a92,92,0,0,0,72,0ZM128,148A52,52,0,1,0,76,96,52.06,52.06,0,0,0,128,148Zm0-80a28,28,0,1,1-28,28A28,28,0,0,1,128,68Z"/></symbol>
+<symbol id="i-corners-out" viewBox="0 0 256 256"><path d="M220,48V88a12,12,0,0,1-24,0V60H168a12,12,0,0,1,0-24h40A12,12,0,0,1,220,48ZM88,196H60V168a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H88a12,12,0,0,0,0-24Zm120-40a12,12,0,0,0-12,12v28H168a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V168A12,12,0,0,0,208,156ZM88,36H48A12,12,0,0,0,36,48V88a12,12,0,0,0,24,0V60H88a12,12,0,0,0,0-24Z"/></symbol>
+<symbol id="i-magnifying-glass" viewBox="0 0 256 256"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></symbol>
+<symbol id="i-ranking" viewBox="0 0 256 256"><path d="M108.62,103.79a12,12,0,0,1,7.59-15.17l12-4A12,12,0,0,1,144,96v40a12,12,0,0,1-24,0V112h0A12,12,0,0,1,108.62,103.79ZM252,208a12,12,0,0,1-12,12H16a12,12,0,0,1,0-24h4V104A20,20,0,0,1,40,84H76V56A20,20,0,0,1,96,36h64a20,20,0,0,1,20,20v68h36a20,20,0,0,1,20,20v52h4A12,12,0,0,1,252,208Zm-72-60v48h32V148Zm-80,48h56V60H100Zm-56,0H76V108H44Z"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H69l51.52,51.51a12,12,0,0,1-17,17l-72-72a12,12,0,0,1,0-17l72-72a12,12,0,0,1,17,17L69,116H216A12,12,0,0,1,228,128Z"/></symbol>
+<symbol id="i-link" viewBox="0 0 256 256"><path d="M117.18,188.74a12,12,0,0,1,0,17l-5.12,5.12A58.26,58.26,0,0,1,70.6,228h0A58.62,58.62,0,0,1,29.14,127.92L63.89,93.17a58.64,58.64,0,0,1,98.56,28.11,12,12,0,1,1-23.37,5.44,34.65,34.65,0,0,0-58.22-16.58L46.11,144.89A34.62,34.62,0,0,0,70.57,204h0a34.41,34.41,0,0,0,24.49-10.14l5.11-5.12A12,12,0,0,1,117.18,188.74ZM226.83,45.17a58.65,58.65,0,0,0-82.93,0l-5.11,5.11a12,12,0,0,0,17,17l5.12-5.12a34.63,34.63,0,1,1,49,49L175.1,145.86A34.39,34.39,0,0,1,150.61,156h0a34.63,34.63,0,0,1-33.69-26.72,12,12,0,0,0-23.38,5.44A58.64,58.64,0,0,0,150.56,180h.05a58.28,58.28,0,0,0,41.47-17.17l34.75-34.75a58.62,58.62,0,0,0,0-82.91Z"/></symbol>
+</svg>
 
-<div class="top" id="top"><div class="qcard">
- <div class="brand"><button class="menu" id="menuBtn" aria-label="Abrir menu de modos" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><svg width="18" height="24" viewBox="-15 -40 30 40" aria-hidden="true"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="#ff7a59"/><path d="M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z" fill="#fbf5ea"/></svg><b>rumo</b><span class="score tnum" id="score">0 <small>/ 1000</small></span></div>
- <div class="prog" id="prog" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
- <div class="meta"><span id="round">Cidade 1 de 5</span><span class="chip" id="tier">Fácil ×1</span></div>
- <div class="city"><h2 id="city">Carregando…</h2><span class="uf" id="uf" hidden></span></div>
- <p class="popl tnum" id="popl" hidden></p>
-</div></div>
+<div id="game">
+ <div id="map" role="application" aria-label="Mapa de satélite do Brasil sem nomes de cidades nem divisas. Toque para marcar seu palpite."></div>
 
-<div class="sheet"><div class="scard" id="scard">
- <div class="say" id="say"><strong>Onde fica?</strong>Toque no mapa para marcar.</div>
- <button id="go" disabled>Confirmar</button>
-</div></div>
-<p class="sr" aria-live="polite" id="live"></p>
-<div class="toast" id="toast" hidden></div>
+ <header class="top" id="top"><div class="qcard">
+  <div class="brand">
+   <button class="icon" id="menuBtn" aria-label="Abrir menu de modos" aria-expanded="false" aria-controls="drawer"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>
+   <svg class="word" role="img" aria-label="rumo"><use href="#wordmark"/></svg>
+   <span class="score tnum" id="score"></span>
+  </div>
+  <div class="prog" id="prog" aria-hidden="true"></div>
+  <div class="meta"><span id="round"></span><span class="chip" id="tier"></span></div>
+  <div class="city"><h1 id="city"></h1><span class="uf" id="uf"></span></div>
+  <p class="popl tnum" id="popl" hidden></p>
+ </div></header>
 
-<div class="ov" id="start" hidden><div class="card"><div class="tiles" aria-hidden="true"></div>
- <svg width="30" height="40" viewBox="-15 -40 30 40" aria-hidden="true"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="#ff7a59"/><path d="M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z" fill="#fbf5ea"/></svg>
- <h1>rumo</h1>
- <p class="tag">Ache cidades do Brasil no mapa</p>
- <ol class="howto">
-  <li><b>1</b><span>Aparece o nome de uma cidade. Toque no mapa onde você acha que ela fica.</span></li>
-  <li><b>2</b><span>Marcar dentro do município vale 100%. Quanto mais longe, menos pontos.</span></li>
-  <li><b>3</b><span>São 5 cidades por dia, cada vez mais difíceis e valendo mais.</span></li>
- </ol>
- <div class="ladder" aria-label="As cidades ficam mais difíceis e valem mais a cada rodada"><div><b>×1</b>Fácil</div><div><b>×1</b>Fácil</div><div class="t2"><b>×2</b>Média</div><div class="t3"><b>×3</b>Difícil</div><div class="t3"><b>×3</b>Difícil</div></div>
- <div class="stack"><button id="bDia">Iniciar<span id="bDiaSub">Desafio diário - Brasil: as mesmas 5 cidades para todo mundo</span></button></div>
- <button class="ghost" id="bMore" style="width:100%;margin-top:8px">Ver outros modos</button>
- <p class="fine" id="best"></p>
-</div></div>
-
-<div class="ov" id="end" hidden><div class="card end">
- <h2 id="endTitle">Bom de mapa</h2>
- <p class="sub" id="endSub">Desafio do dia</p>
- <div class="big tnum"><span id="endTotal">0</span><small>/ 1000</small></div>
- <div class="rank" id="rk" hidden style="margin:8px 0 4px"></div>
- <div class="rows" id="rows"></div>
- <div class="acts">
-  <button id="copy" class="wide">Copiar resultado</button>
-  <a id="wa" class="btn wa" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>WhatsApp</a>
-  <a id="xx" class="btn xx" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M18.2 2h3.4l-7.4 8.5L23 22h-6.8l-5.3-7-6.1 7H1.4l7.9-9L1 2h7l4.8 6.4zm-1.2 18h1.9L7.1 3.9H5.1z"/></svg>Postar no X</a>
-  <button id="look" class="ghost wide">Ver no mapa</button>
+ <div class="tools">
+  <button class="icon" id="zoomIn" aria-label="Aproximar"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  <button class="icon" id="zoomOut" aria-label="Afastar"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+  <button class="icon" id="recenter" aria-label="Enquadrar o mapa"><svg class="ic" aria-hidden="true"><use href="#i-corners-out"/></svg></button>
  </div>
- <p id="copied" aria-live="polite"></p>
- <div class="more"><h3>Outros modos</h3><div class="stack" id="moreModes"></div></div>
+
+ <div class="sheet" id="sheet"><div class="scard" id="scard">
+  <div class="say" id="say"></div>
+  <button id="go" disabled>Confirmar</button>
+ </div></div>
+</div>
+<p class="sr" aria-live="polite" id="live"></p>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="ov" id="start" hidden><div class="card" role="dialog" aria-modal="true" aria-label="rumo" tabindex="-1">
+ <div class="hero"><div class="heromap" id="hero"></div><svg class="word" role="img" aria-label="rumo"><use href="#wordmark"/></svg><p>Ache cidades do Brasil no mapa</p></div>
+ <ul class="howto">
+  <li><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg><span>Aparece o nome de uma cidade. Toque no mapa onde você acha que ela fica.</span></li>
+  <li><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg><span>Marcar dentro do município vale 100%. Quanto mais longe, menos pontos.</span></li>
+  <li><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg><span>São 5 cidades por dia, cada vez mais difíceis e valendo mais.</span></li>
+ </ul>
+ <ol class="steps" aria-label="Quanto vale cada cidade">
+  <li style="--h:1"><b>×1</b><span>Fácil</span></li><li style="--h:1"><b>×1</b><span>Fácil</span></li><li style="--h:2"><b>×2</b><span>Média</span></li><li style="--h:3"><b>×3</b><span>Difícil</span></li><li style="--h:3"><b>×3</b><span>Difícil</span></li>
+ </ol>
+ <button id="bDia" class="wide"></button>
+ <p class="fine" id="bDiaSub"></p>
+ <button class="ghost wide" id="bMore">Ver outros modos</button>
 </div></div>
 
-<div class="ov" id="make" hidden><div class="card">
- <h2 style="margin:0 0 6px;font:800 30px/1.05 'Baloo 2',system-ui,sans-serif">Desafiar amigos</h2>
+<div class="ov" id="end" hidden><div class="card end" role="dialog" aria-modal="true" aria-labelledby="endTitle" tabindex="-1">
+ <button class="icon close" id="endClose" aria-label="Fechar e ver no mapa"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+ <div class="sum">
+  <p class="sub" id="endSub"></p>
+  <h2 id="endTitle"></h2>
+  <div class="big tnum"><span id="endTotal">0</span><small>/ 1000</small></div>
+  <div class="prog" id="endBar" aria-hidden="true"></div>
+  <div class="mapbox" id="endMap"></div>
+ </div>
+ <div class="det">
+  <ol class="rows" id="rows"></ol>
+  <div class="acts">
+   <button id="copy" class="wide"></button>
+   <a id="wa" class="btn" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp-logo"/></svg>WhatsApp</a>
+   <a id="xx" class="btn" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-x-logo"/></svg>Postar no X</a>
+   <p id="copied" aria-live="polite"></p>
+   <button id="look" class="ghost wide"><svg class="ic" aria-hidden="true"><use href="#i-map-trifold"/></svg>Ver no mapa</button>
+  </div>
+  <div class="rank" id="rk" hidden></div>
+ </div>
+ <div class="more"><h3>Outros modos</h3><div class="modes" id="moreModes"></div></div>
+</div></div>
+
+<div class="ov" id="make" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="makeT" tabindex="-1">
+ <button class="icon close" data-home aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+ <h2 id="makeT">Desafiar amigos</h2>
  <p>Escolha 5 cidades e mande o link. As últimas valem mais pontos.</p>
  <div id="makeForm">
   <label class="field">Seu nome<input id="cname" maxlength="20" autocomplete="nickname" placeholder="Como seus amigos te chamam"></label>
-  <label class="field">Buscar cidade<input id="csearch" autocomplete="off" placeholder="Digite o nome da cidade" enterkeyhint="search"></label>
-  <div class="hits" id="hits"></div>
+  <div id="searchBox">
+   <label class="field search">Buscar cidade<input id="csearch" autocomplete="off" placeholder="Digite o nome da cidade" enterkeyhint="search"><svg class="ic" aria-hidden="true"><use href="#i-magnifying-glass"/></svg></label>
+   <div class="hits" id="hits"></div>
+  </div>
   <ol class="picks" id="picks"></ol>
-  <button id="mkGo" class="wide" style="width:100%" disabled>Criar link do desafio</button>
+  <button id="mkGo" class="wide" disabled><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Criar link do desafio</button>
  </div>
  <div id="makeDone" hidden>
   <p class="linkbox" id="mkLink"></p>
-  <div class="acts" style="margin-top:0">
-   <button id="mkCopy" class="wide">Copiar link</button>
-   <a id="mkWa" class="btn wa wide" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+  <div class="acts">
+   <button id="mkCopy" class="wide"></button>
+   <a id="mkWa" class="btn wide" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp-logo"/></svg>Enviar no WhatsApp</a>
    <button id="mkRank" class="ghost">Ver ranking</button>
-   <button class="ghost" data-home>Voltar ao início</button>
+   <button class="ghost" data-home>Ir para o início</button>
   </div>
   <p id="mkMsg" class="fine" aria-live="polite"></p>
   <div class="rank" id="mkRk" hidden></div>
  </div>
- <button class="ghost" data-home id="mkBack" style="width:100%;margin-top:8px">Cancelar</button>
 </div></div>
 
-<div class="ov" id="invite" hidden><div class="card">
+<div class="ov" id="invite" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="invT" tabindex="-1">
  <div class="tiles" aria-hidden="true"></div>
- <h2 style="margin:0 0 6px;font:800 30px/1.05 'Baloo 2',system-ui,sans-serif" id="invT">Você foi desafiado!</h2>
- <p id="invP">Ache as 5 cidades escolhidas e compare a pontuação.</p>
- <div class="rank" id="invRk" hidden style="margin:0 0 16px"></div>
- <div class="stack"><button id="invGo">Aceitar desafio</button><button class="ghost" data-home>Ir para o início</button></div>
+ <h2 id="invT"></h2>
+ <p id="invP"></p>
+ <div class="rank" id="invRk" hidden></div>
+ <button id="invGo" class="wide"></button>
+ <button class="ghost wide" data-home>Ir para o início</button>
 </div></div>
 
-<div class="drawer" id="drawer" hidden><nav aria-label="Modos de jogo">
- <h2>rumo</h2>
- <div id="drawerList" class="stack"></div>
- <button class="ghost" id="dHelp">Como jogar<span>Ver as regras de novo</span></button>
-</nav><div class="back" id="drawerBack"></div></div>
+<div class="drawer" id="drawer" hidden>
+ <div class="back" id="drawerBack"></div>
+ <nav id="drawerNav" aria-label="Modos de jogo" tabindex="-1">
+  <div class="brand"><svg class="word" role="img" aria-label="rumo"><use href="#wordmark"/></svg><button class="icon" id="drawerClose" aria-label="Fechar menu"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="modes" id="drawerList"></div>
+  <button class="mode plain" id="dHelp"><svg class="ic" aria-hidden="true"><use href="#i-question"/></svg><span><b>Como jogar</b><small>Ver as regras de novo</small></span></button>
+  <div class="tiles" aria-hidden="true"></div>
+ </nav>
+</div>
 
 <div class="ov" id="loading"><div class="loadbox">
- <svg width="30" height="40" viewBox="-15 -40 30 40" aria-hidden="true"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="#ff7a59"/><path d="M0-34l2.2 5.8L8-26l-5.8 2.2L0-18l-2.2-5.8L-8-26l5.8-2.2z" fill="#fbf5ea"/></svg>
- <p id="loadMsg">Carregando o mapa…</p><div class="bar"><div id="loadBar"></div></div>
- <button id="retry" hidden style="margin-top:16px">Tentar de novo</button>
+ <svg class="spin" viewBox="-15 -41.5 30 41.5" aria-hidden="true"><path d="M0 0C-4.2-9.5-15-14-15-26.5a15 15 0 0 1 30 0C15-14 4.2-9.5 0 0z" fill="#ff7a59"/><circle cy="-26.5" r="10.2" fill="#fbf5ea"/><g transform="translate(0 -26.5)"><g class="needle"><path d="M-3 0 0-8.4 3 0z" fill="#0e343d"/><path d="M-3 0 0 8.4 3 0z" fill="#e2a48e"/></g></g></svg>
+ <p id="loadMsg" role="status">Carregando o mapa…</p>
+ <button id="retry">Tentar de novo</button>
 </div></div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script>
-{
-const $=i=>document.getElementById(i);
-/* Fundo: satélite (Esri World Imagery) no site próprio; dentro do Claude a página não pode
-   buscar imagens de fora, então usa a imagem de relevo embutida (brasil.jpg). */
-/* satélite em qualquer domínio próprio (github.io hoje, domínio novo depois); só a prévia dentro do Claude usa o relevo */
-const SAT=!/claude|anthropic/.test(location.hostname)?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':null;
-const IMG='brasil.jpg',IMG_B=[[-35,-75],[6,-32]],BR=[[-33.8,-74],[5.3,-34.8]];
-const MULT=[1,1,2,3,3],TIERS=[1,1,2,3,3],TN={1:'Fácil',2:'Média',3:'Difícil'};
-const SITE='https://vicfmir.github.io/RUMOS/';
-/* Supabase do ranking dos desafios e das métricas de uso (tabela events).
-   Preencha com a URL do projeto e a chave anon (pública). Vazio = sem ranking e sem métricas. */
-const RANK={url:'',key:''};
-const MODES={dia:{n:'Desafio diário - Brasil',key:'cade-dia3'},uf:{n:'Desafio diário - Estado',key:'rumos-uf'},amigo:{n:'Desafio'},livre:{n:'Treino'}};
-const UFN={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
-const mname=s=>s.mode==='uf'?`Desafio diário - ${UFN[s.uf]}`:s.mode==='amigo'?`Desafio de ${s.who}`:MODES[s.mode].n;
-const skey=s=>s.mode==='amigo'?'rumos-ch-'+s.code:MODES[s.mode].key;
-const daily=s=>s.mode!=='livre';
-/* api.whatsapp.com direto: o wa.me redireciona e estraga os emojis no Android */
-const waLink=t=>'https://api.whatsapp.com/send?text='+encodeURIComponent(t);
-const emo=p=>p===100?'🎯':p>=95?'👑':p>=90?'🔥':p>=80?'🌟':p>=65?'🏅':p>=45?'👍':p>=25?'🧭':'🐢';
-const longDate=d=>{const[y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x).toLocaleDateString('pt-BR',{day:'numeric',month:'long'})};
-const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-let C=[],S=null,map,layer,guessM=null,UFS=[],BYCODE=new Map();
-const polys={};
-const BRAND='rumo';const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const ddmm=s=>s.split('-').reverse().slice(0,2).join('/');
-const fmtKm=d=>d<10?d.toFixed(1).replace('.',',')+' km':Math.round(d).toLocaleString('pt-BR')+' km';
-const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-function rng(seed){let h=1779033703^seed.length;for(const c of seed){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
-const band=p=>p>=90?1:p>=70?2:p>=45?3:4;
-const bandColor=p=>`var(--b${band(p)})`;
-const verdict=p=>p===100?'Na mosca!':p>=90?'Quase lá!':p>=70?'Perto':p>=45?'Meio longe':'Bem longe';
-const title=t=>t>=920?'Mestre do mapa':t>=780?'Viajante experiente':t>=600?'Bom de mapa':t>=400?'Turista curioso':'Hora de viajar mais';
-const pinSvg=(fill,dot)=>`<svg viewBox="-15 -40 30 40" width="32" height="44"><path d="M0 0c-4-12-13-16-13-26a13 13 0 0 1 26 0c0 10-9 14-13 26z" fill="${fill}" stroke="#fff" stroke-width="2.5"/><circle cy="-26" r="5" fill="${dot}"/></svg>`;
-const icon=(fill,dot,drop)=>L.divIcon({className:'pin'+(drop?' drop':''),iconSize:[32,44],iconAnchor:[16,44],html:pinSvg(fill,dot)});
-
-/* geometria: dentro do município e distância até a divisa (km) */
-function rings(code){const r=polys[code];return r&&r.length?r.map(f=>{const a=[];for(let i=0;i<f.length;i+=2)a.push([f[i],f[i+1]]);return a}):null}
-function inside(p,rs){let c=false;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c}
-function nearest(p,rs){const k=Math.cos(p[1]*Math.PI/180)*111.32,ky=110.57;let best=Infinity,bp=null;
- for(const r of rs)for(let i=0;i<r.length-1;i++){const ax=(r[i][0]-p[0])*k,ay=(r[i][1]-p[1])*ky,bx=(r[i+1][0]-p[0])*k,by=(r[i+1][1]-p[1])*ky,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let t=L2?-(ax*dx+ay*dy)/L2:0;t=Math.max(0,Math.min(1,t));const x=ax+t*dx,y=ay+t*dy,d=Math.hypot(x,y);if(d<best){best=d;bp=[p[0]+x/k,p[1]+y/ky]}}
- return{d:best,pt:bp}}
-function km(a,b){const r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,s=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 6371*2*Math.asin(Math.sqrt(s))}
-/* Curva suave: 100 km ≈ 87%, 500 km ≈ 49%, 1.000 km ≈ 24%, 1.500 km ≈ 12% */
-/* frases para dar escala à distância */
-const nf=n=>n.toLocaleString('pt-BR');
-function approx(n){if(n<10)return(Math.round(n*10)/10).toLocaleString('pt-BR');const m=10**(Math.floor(Math.log10(n))-1);return nf(Math.round(n/m)*m)}
-function dur(h){if(h<1){const mi=h<1/6?Math.max(1,Math.round(h*60)):Math.round(h*6)*10;return mi===1?'1 minuto':`${mi} minutos`}if(h<48){const r=Math.round(h);return r===1?'1 hora':`${r} horas`}const d=Math.round(h/24);return d===1?'1 dia':`${nf(d)} dias`}
-const q=(x,one,many)=>{const v=x<10?Math.max(1,Math.round(x)):x;return`${x<10?v:approx(x)} ${v===1?one:many}`};
-const qv=x=>`${approx(x)} ${x<1.05?'vez':'vezes'}`;
-const pc=(d,t)=>Math.max(1,Math.round(d/t*100))+'%';
-/* [de km, até km, frase]. Medidas: campo 105 m, piscina olímpica 50 m, Cristo Redentor 38 m,
-   ônibus 12 m, Sapucaí 700 m, praia de Copacabana 4 km, Av. Paulista 2,8 km, ponte Rio-Niterói 13,3 km,
-   São Silvestre 15 km, maratona 42,195 km, Rio–SP 360 km e Brasília–SP 870 km em linha reta,
-   Oiapoque ao Chuí cerca de 4.400 km, rio Amazonas 6.992 km. Velocidades: a pé 5, bicicleta 15,
-   carro 80, avião 800 e preguiça 0,24 km/h. */
-const FUN=[
- [0,5,d=>`São ${q(d*1000/105,'campo','campos')} de futebol de distância.`],
- [0,5,d=>`Dá ${q(d*1000/50,'piscina olímpica','piscinas olímpicas')}, uma atrás da outra.`],
- [0,3,d=>`São ${q(d*1000/38,'Cristo Redentor deitado','Cristos Redentores deitados')} em fila.`],
- [0,6,d=>`São ${q(d*1000/12,'ônibus','ônibus')} enfileirados no trânsito.`],
- [0,2,d=>`Dá para ir a pé em ${dur(d/5)}. Quase vizinho!`],
- [0.7,15,d=>`É como desfilar ${qv(d/0.7)} a Sapucaí inteira.`],
- [4,40,d=>`Dá ${q(d/4,'praia de Copacabana','praias de Copacabana')} em fila.`],
- [2.8,30,d=>`São ${q(d/2.8,'avenida Paulista','avenidas Paulistas')} de ponta a ponta.`],
- [3,80,d=>`Uma caminhada de ${dur(d/5)}.`],
- [20,150,d=>`São ${q(d/13.3,'ponte Rio-Niterói','pontes Rio-Niterói')} enfileiradas.`],
- [5,120,d=>`De bicicleta, dá ${dur(d/15)} pedalando.`],
- [15,200,d=>`Dá ${q(d/15,'corrida de São Silvestre','corridas de São Silvestre')}.`],
- [63,400,d=>`São ${q(d/42.195,'maratona','maratonas')} seguidas.`],
- [20,500,d=>`Dá ${dur(d/80)} de carro na estrada.`],
- [10,400,d=>`Uma preguiça levaria ${dur(d/0.24)} para chegar lá.`],
- [100,1500,d=>`Dá ${dur(d/80)} de carro, sem parar nem para o pão de queijo.`],
- [100,3000,d=>`A pé, seriam ${dur(d/5)} de caminhada. Leve protetor solar.`],
- [360,2500,d=>`Dá ${qv(d/360)} a distância entre Rio e São Paulo.`],
- [300,6000,d=>`Daria ${dur(d/800)} de avião. Aperte o cinto!`],
- [200,6000,d=>`Seriam ${q(d/42.195,'maratona','maratonas')}. Bom treino!`],
- [400,6000,d=>`Uma preguiça levaria ${q(d/0.24/24/30,'mês','meses')} para chegar.`],
- [400,6000,d=>`É ${pc(d,4400)} do caminho do Oiapoque ao Chuí.`],
- [870,6000,d=>`Dá ${qv(d/870)} a distância entre Brasília e São Paulo.`],
- [1000,8000,d=>`Dá ${pc(d,6992)} do rio Amazonas inteiro.`],
- [600,6000,d=>`Pedalando sem parar, ${dur(d/15)} de bicicleta.`]];
-const IN=['Nem precisa de GPS: você está dentro.','Em cheio. Já pode pedir um cafezinho na padaria da praça.','Acertou em casa. O prefeito manda lembranças.','Na mosca! Dá para ir de chinelo.','Você mora aí ou foi pura intuição?','Bem no município. Pode tocar a campainha.'];
-function funny(d,seed){const h=Math.abs(Math.imul(seed+1,2654435761))>>>0;
- if(d<=0)return IN[h%IN.length];
- const o=FUN.filter(f=>d>=f[0]&&d<f[1]);return o.length?o[h%o.length][2](d):`São ${fmtKm(d)} de distância.`}
-const habs=p=>p?`${nf(p)} habitantes`:'';
-/* k = escala em km. Brasil: 700. Estado do dia: diagonal do estado ÷ 5 (mínimo 40 km). */
-/* curva achatada perto de zero: Brasil (k=900) dá 50 km ≈ 98%, 100 km ≈ 95%, 300 km ≈ 81%, 540 km ≈ 61%, 1.000 km ≈ 31%, 1.500 km ≈ 13% */
-const pct=(d,k=900)=>d<=0?100:Math.round(100*Math.exp(-((d/k)**1.4)));
-/* bônus de consolação: só para palpites com 85% ou menos, só o maior, e nunca passa de 92% */
-const REG={N:'AC AM AP PA RO RR TO',NE:'AL BA CE MA PB PE PI RN SE',CO:'DF GO MS MT',SE:'ES MG RJ SP',S:'PR RS SC'};
-const regOf=u=>Object.keys(REG).find(r=>REG[r].split(' ').includes(u));
-const BON={reg:[2,3,4],uf:[3,5,7],lat:[3,5,7],lon:[3,5,7]};
-const BN={reg:'mesma região',uf:'mesmo estado',lat:'mesma latitude',lon:'mesma longitude'};
-function bonus(p,c,g,guf,tier,mode){if(p>85)return null;const t=tier-1,o=[];
- if(mode!=='uf'&&guf&&guf===c[1])o.push(['uf',BON.uf[t]]);
- else if(mode!=='uf'&&guf&&regOf(guf)===regOf(c[1]))o.push(['reg',BON.reg[t]]);
- if(Math.abs(g[1]-c[2])<=.2)o.push(['lat',BON.lat[t]]);
- if(Math.abs(g[0]-c[3])<=.2)o.push(['lon',BON.lon[t]]);
- if(!o.length)return null;o.sort((a,b)=>b[1]-a[1]);const v=Math.min(o[0][1],92-p);return v>0?{n:o[0][0],v}:null}
-async function loadUF(uf){if(polys['_'+uf])return;const r=await fetch('mun/'+uf+'.json');if(!r.ok)throw 0;Object.assign(polys,await r.json());polys['_'+uf]=1}
-
-/* jogo: estados guess → shown → (próxima) … → end */
-function pick(mode){const r=mode==='dia'?rng('cade-'+today()):Math.random,out=[];
- for(const t of TIERS){const pool=C.map((c,i)=>i).filter(i=>C[i][4]===t);let i;do i=pool[Math.floor(r()*pool.length)];while(out.includes(i));out.push(i)}
- return out}
-function ufOfDay(day){const r=rng('rumos-uf-'+day),l=Object.keys(UFN).filter(u=>u!=='DF').sort();return l[Math.floor(r()*l.length)]}
-function pickUF(uf,day){const r=rng('rumos-ufc-'+day+uf);
- const all=C.map((c,i)=>i).filter(i=>C[i][1]===uf).sort((a,b)=>C[b][6]-C[a][6]),n=all.length;
- const e=Math.max(3,Math.round(n*.04)),m=Math.max(e+3,Math.round(n*.2)),h=Math.max(m+3,Math.round(n*.5));
- const fam=all.filter(i=>C[i][4]===1);
- const pools={1:[...new Set([...all.slice(0,e),...fam])],2:all.slice(e,m).filter(i=>C[i][4]!==1),3:all.slice(m,h).filter(i=>C[i][4]!==1&&!C[i][7])};
- const out=[];for(const t of TIERS){const pool=pools[t].length?pools[t]:all;let i,g=0;do i=pool[Math.floor(r()*pool.length)];while(out.includes(i)&&++g<50);out.push(i)}
- return out}
-const CAPS=['Rio Branco','Maceió','Macapá','Manaus','Salvador','Fortaleza','Brasília','Vitória','Goiânia','São Luís','Cuiabá','Campo Grande','Belo Horizonte','Belém','João Pessoa','Curitiba','Recife','Teresina','Rio de Janeiro','Natal','Porto Alegre','Porto Velho','Boa Vista','Florianópolis','São Paulo','Aracaju','Palmas'];
-const isCap=i=>CAPS.includes(C[i][0]);
-function ufBox(uf){let a=90,b=-90,c=180,d=-180;for(const x of C)if(x[1]===uf){a=Math.min(a,x[2]);b=Math.max(b,x[2]);c=Math.min(c,x[3]);d=Math.max(d,x[3])}return[[a,c],[b,d]]}
-const total=s=>(s||S).res.reduce((a,r)=>a+r.pts,0);
-const tierOf=i=>S.mode==='livre'?C[S.q[i]][4]:TIERS[i];
-const multOf=i=>S.mode==='livre'?1:MULT[i];
-function pickOne(){const t=1+Math.floor(Math.random()*3),pool=C.map((c,i)=>i).filter(i=>C[i][4]===t&&!(S&&S.q.includes(i)));return pool[Math.floor(Math.random()*pool.length)]}
-function fitBR(){map.flyToBounds(S&&S.b?S.b:BR,{duration:reduce?0:.6,padding:[20,20]})}
-function start(mode,o={}){
- const day=today();let q,k=900,b=null,uf=null;
- if(mode==='uf'){uf=ufOfDay(day);q=pickUF(uf,day);const bx=ufBox(uf);b=[[bx[0][0]-.3,bx[0][1]-.3],[bx[1][0]+.3,bx[1][1]+.3]];k=Math.max(100,km([bx[0][1],bx[0][0]],[bx[1][1],bx[1][0]])/3.5)}
- else if(mode==='amigo')q=o.q;else if(mode==='livre'){S={q:[]};q=[pickOne()]}else q=pick(mode);
- const ns={mode,day,q,i:0,res:[],phase:'guess',g:null,k,b,uf,who:o.who,code:o.code};
- const key=skey(ns);if(key&&mode!=='livre'){const d=store.get(key);if(d&&(mode==='amigo'||d.day===day)&&d.phase==='end'){S=d;closeAll();render();showEnd();return}}
- S=ns;closeAll();layer.clearLayers();fitBR();prefetch(0);render();hintOnce();track('inicio')}
-function prefetch(i){const c=C[S.q[i]];if(c)loadUF(c[1]).catch(()=>{})}
-function setGuess(ll){if(!S||S.phase!=='guess')return;const first=!S.g;S.g=[ll.lat,ll.lng];
- if(guessM)guessM.setLatLng(S.g);else{guessM=L.marker(S.g,{icon:icon('#ff7a59','#fff',true),draggable:true,keyboard:false,autoPan:true}).addTo(map);guessM.on('dragend',e=>{const p=e.target.getLatLng();S.g=[p.lat,p.lng];snap()})}
- if(first)render();else snap()}
-function clearGuess(){if(guessM){guessM.remove();guessM=null}}
-/* em qual município caiu o palpite: acha o estado pelo contorno, depois o município */
-const ufAt=g=>UFS.find(x=>inside(g,x.rs))?.uf||null;
-async function whereIs(g){const st=UFS.find(x=>inside(g,x.rs));if(!st)return -1;
- try{await loadUF(st.uf)}catch(e){return -2}
- for(const[code,i]of BYCODE)if(C[i][1]===st.uf){const rs=rings(code);if(rs&&inside(g,rs))return i}return -2}
-const guessName=w=>w>=0?`${C[w][0]} (${C[w][1]})`:w===-1?'fora do Brasil':'';
-async function confirmGuess(){
- const go=$('go');go.disabled=true;go.textContent='Calculando…';
- const ci=S.q[S.i],c=C[ci],g=[S.g[1],S.g[0]];
- try{await loadUF(c[1])}catch(e){}
- const rs=rings(String(c[5]));let d,np;
- if(rs){if(inside(g,rs)){d=0;np=g}else{const n=nearest(g,rs);d=n.d;np=n.pt}}
- else{d=Math.max(0,km(g,[c[3],c[2]])-5);np=[c[3],c[2]]}
- const w=d>0?await whereIs(g):ci;const p0=pct(d,S.k||900),bo=d>0?bonus(p0,c,g,ufAt(g),tierOf(S.i),S.mode):null,p=p0+(bo?bo.v:0);
- S.res.push({c:ci,g:S.g,d,np,p,p0,bo,w,pts:p*multOf(S.i)});S.phase='shown';S.g=null;clearGuess();
- if(S.mode==='livre'){S.q.push(pickOne());prefetch(S.i+1)}else if(S.i<4)prefetch(S.i+1);render(true)}
-function next(){if(S.mode==='livre'||S.i<4){S.i++;S.phase='guess';fitBR();render();}else{S.phase='end';if(daily(S))store.set(skey(S),S);track('fim',null,total());const b=store.get('cade-best')||0;if(total()>b)store.set('cade-best',total());render();showEnd()}}
-
-function drawResults(fit){
- layer.clearLayers();if(!S)return;
- const show=S.phase==='end'?S.res:S.phase==='shown'?[S.res[S.i]]:[];const b=[];
- for(const r of show){const c=C[r.c],rs=rings(String(c[5])),t=[c[2],c[3]],col=bandColor(r.p);
-  if(rs){const pl=L.polygon(rs.map(x=>x.map(([lo,la])=>[la,lo])),{color:'#f1e3c8',weight:2.5,fillColor:'#f1e3c8',fillOpacity:.25,interactive:false}).addTo(layer);b.push(...pl.getLatLngs().flat())}
-  if(r.d>0)L.polyline([r.g,[r.np[1],r.np[0]]],{color:'#fff',weight:2.5,dashArray:'2 7',lineCap:'round',interactive:false}).addTo(layer);
-  const gm=L.marker(r.g,{icon:icon('#ff7a59','#fff'),interactive:false}).addTo(layer);if(r.d>0&&r.w>=0)gm.bindTooltip(esc(C[r.w][0]),{permanent:true,direction:'bottom',className:'lbl glbl',offset:[0,2]});
-  L.marker(t,{icon:icon('#f1e3c8','#0e343d',true),interactive:false}).addTo(layer).bindTooltip(esc(c[0]),{permanent:true,direction:'bottom',className:'lbl',offset:[0,2]});
-  b.push(L.latLng(t),L.latLng(r.g))}
- if(fit&&b.length){const top=$('top').offsetHeight+12,bot=document.querySelector('.sheet').offsetHeight+12;map.flyToBounds(L.latLngBounds(b),{paddingTopLeft:[40,top+30],paddingBottomRight:[40,bot+10],maxZoom:SAT?13:10,duration:reduce?0:.8})}}
-
-function countUp(el,to,ms){if(reduce){el.textContent=to;return}const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/ms);el.textContent=Math.round(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
-
-function render(fresh){
- if(!S)return;
- const tr=S.mode==='livre',i=tr?S.i:Math.min(S.i,4),c=C[S.q[i]],cur=S.res[i],t=tierOf(i);document.body.classList.toggle('treino',tr);
- $('score').innerHTML=`${total()} <small>/ 1000</small>`;
- [...$('prog').children].forEach((el,k)=>{const r=S.res[k];el.style.setProperty('--w',r?Math.max(r.p,4)+'%':'0%');el.style.setProperty('--c',r?bandColor(r.p):'var(--acc)');el.className=k===i&&S.phase==='guess'?'now':''});
- $('round').textContent=S.phase==='end'?'Partida concluída':tr?`Treino · cidade ${i+1}`:`Cidade ${i+1} de 5`+(S.mode==='uf'?` · ${UFN[S.uf]}`:'');
- $('tier').textContent=tr?TN[t]:`${TN[t]} ×${MULT[i]}`;$('tier').className='chip t'+t;
- const fin=S.phase==='end';$('popl').hidden=S.phase!=='shown'||!c[6];$('popl').textContent=habs(c[6]);$('city').textContent=fin?mname(S):c[0];$('uf').textContent=c[1];$('uf').hidden=fin;$('tier').hidden=fin;document.body.classList.remove('idle');
- const go=$('go'),say=$('say');
- if(S.phase==='guess'){
-  go.textContent='Confirmar';go.disabled=!S.g;
-  say.innerHTML=S.g?'<strong>Boa escolha?</strong>Arraste o pino para ajustar ou confirme.':'<strong>Onde fica?</strong>Toque no mapa para marcar.';
-  if(!S.g)clearGuess(),layer.clearLayers()}
- else if(S.phase==='shown'){
-  go.textContent=tr||S.i<4?'Próxima':'Ver resultado';go.disabled=false;
-  const where=cur.d<=0?'dentro do município':`${esc(fmtKm(cur.d))} da divisa`;
-  say.innerHTML=`<div class="res${fresh?' pop':''}"><div class="ring" style="--p:${cur.p};--c:${bandColor(cur.p)}"><span>${cur.p}%</span></div><div class="say"><strong>${verdict(cur.p)}</strong><span class="gain tnum">${tr?cur.p+'%':`+<span id="gain">${fresh?0:cur.pts}</span> pts`}</span> · ${where}${cur.bo?`<span class="who" style="color:var(--sand);font-weight:800">Bônus +${cur.bo.v}%: ${BN[cur.bo.n]}</span>`:''}${cur.d>0&&cur.w!=null&&cur.w!==-2?`<span class="who">Você marcou ${cur.w===-1?'fora do Brasil':'em '+esc(guessName(cur.w))}.</span>`:''}<span class="fun">${esc(funny(cur.d,cur.c*31+i))}</span></div></div>`;
-  if(fresh&&!tr)countUp($('gain'),cur.pts,600);
-  $('live').textContent=`${verdict(cur.p)} ${cur.p} por cento, ${cur.pts} pontos, ${where}. ${funny(cur.d,cur.c*31+i)} ${habs(c[6])}.`;
-  drawResults(fresh)}
- else{go.textContent='Ver resumo';go.disabled=false;say.innerHTML=`<strong>${total()} pontos</strong>Pinos claros: as cidades. Coral: seus palpites.`;drawResults(false)}
- snap()}
-function snap(){window.claude?.hot?.snapshot?.(()=>S)}
-
-function showEnd(){
- const t=total();$('endTitle').textContent=title(t);
- $('endSub').textContent=daily(S)?`${mname(S)} · ${longDate(S.day)}`:mname(S);
- const sh=daily(S),txt=shareText();for(const id of['copy','wa','xx'])$(id).hidden=!sh;
- $('wa').href=waLink(txt);$('xx').href='https://x.com/intent/tweet?text='+encodeURIComponent(txt);
- drawRank();
- countUp($('endTotal'),t,900);
- $('rows').innerHTML=S.res.map((r,k)=>{const c=C[r.c];return`<div class="row" style="--c:${bandColor(r.p)}"><span class="dot"></span><b>${esc(c[0])}<i>${esc(c[1])}${c[6]?' · '+nf(c[6])+' hab.':''}</i></b><em class="tnum">${r.pts}</em><small class="tnum">${r.bo?r.p0+'% + '+r.bo.v+'% bônus':r.p+'%'} × ${multOf(k)} · ${r.d<=0?'dentro do município':esc(fmtKm(r.d))+(r.w>=0||r.w===-1?' · marcou '+(r.w===-1?'fora do Brasil':'em '+esc(C[r.w][0])):'')}</small></div>`}).join('');
- drawModes($('moreModes'),S.mode);
- $('copied').textContent='';$('end').hidden=false;(sh?$('copy'):$('look')).focus({preventScroll:true})}
-const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const shortDate=d=>{const[,m,x]=d.split('-').map(Number);return`${x}/${MES[m-1]}`};
-function shareText(){const link=S.mode==='amigo'?SITE+'#desafio-'+S.code:SITE;
- const head=S.mode==='uf'?`RUMO - ${UFN[S.uf]}`:S.mode==='amigo'?`RUMO - Desafio de ${S.who}`:'RUMO - Brasil 🇧🇷';
- return `${head}\nDesafio ${shortDate(S.day)}\n${S.res.map(r=>r.p+emo(r.p)).join(' ')}\nScore: ${total()}\n${link}`}
-/* lista de modos: menu lateral e fim de partida */
-function drawModes(el,cur,all){const day=today(),d=store.get('cade-dia3'),u=store.get('rumos-uf'),pl=x=>x&&x.day===day&&x.phase==='end';
- const L=[['dia','Desafio diário - Brasil',pl(d)?`Feito hoje: ${total(d)} pontos`:'As mesmas 5 cidades para todo mundo'],
-  ['uf','Desafio diário - Estado',pl(u)?`Feito hoje (${UFN[u.uf]}): ${total(u)} pontos`:'Um estado sorteado por dia. Clique para descobrir'],
-  ['make','Desafiar amigos','Escolha 5 cidades e mande o link'],
-  ['livre','Treino','Cidades de todas as dificuldades, sem placar final']].filter(x=>all||x[0]!==cur);
- el.innerHTML=L.map(([m,n,sub])=>`<button data-go="${m}" class="alt ${m===cur?'cur':''}">${esc(n)}<span>${esc(sub)}</span></button>`).join('')}
-function goMode(m){closeDrawer();if(m==='make')openMake();else start(m)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goMode(b.dataset.go)});
-function openDrawer(){drawModes($('drawerList'),S&&S.mode,true);$('drawer').hidden=false;$('menuBtn').setAttribute('aria-expanded','true');$('drawerList').querySelector('button')?.focus()}
-function closeDrawer(){$('drawer').hidden=true;$('menuBtn').setAttribute('aria-expanded','false')}
-$('menuBtn').onclick=openDrawer;$('drawerBack').onclick=closeDrawer;$('dHelp').onclick=()=>{closeDrawer();showStart()};
-function closeAll(){for(const id of['start','end','loading','make','invite'])$(id).hidden=true}
-function showStart(){document.body.classList.add('idle');closeAll();S=null;clearGuess();layer&&layer.clearLayers();document.body.classList.remove('treino');
- if(location.hash.startsWith('#desafio-'))history.replaceState(null,'',location.pathname+location.search);
- const d=store.get('cade-dia3'),played=d&&d.day===today()&&d.phase==='end';
- $('bDia').firstChild.textContent=played?'Ver resultado de hoje':'Iniciar';
- $('bDiaSub').textContent=played?`Você fez ${total(d)} pontos. Novas cidades à meia-noite.`:'Desafio diário - Brasil: as mesmas 5 cidades para todo mundo';
- $('start').hidden=false;$('bDia').focus({preventScroll:true})}
-let toastT;function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
-function hintOnce(){if(store.get('cade-hint'))return;store.set('cade-hint',1);setTimeout(()=>toast('Use dois dedos para aproximar o mapa'),700)}
-
-$('go').onclick=()=>{if(!S)return;if(S.phase==='guess'&&S.g)confirmGuess();else if(S.phase==='shown')next();else showEnd()};
-$('bDia').onclick=()=>start('dia');$('bMore').onclick=openDrawer;
-document.querySelectorAll('[data-home]').forEach(b=>b.onclick=showStart);
-$('wa').addEventListener('click',()=>track('compartilhar','whatsapp'));$('xx').addEventListener('click',()=>track('compartilhar','x'));
-$('look').onclick=()=>{$('end').hidden=true;drawResults(true)};
-$('end').addEventListener('click',e=>{if(e.target.id==='end')$('end').hidden=true});
-$('copy').onclick=async()=>{const txt=shareText();
- track('compartilhar','copiar');try{await navigator.clipboard.writeText(txt);$('copied').textContent='Resultado copiado. Agora é só colar.'}catch(e){$('copied').textContent='Não deu para copiar. Selecione o texto: '+txt.replace(/\n/g,' ')}};
-
-/* desafio entre amigos: o link leva o nome e os códigos IBGE em base 36 */
-let mk={list:[]};
-function openMake(){closeAll();document.body.classList.add('idle');$('make').hidden=false;if(madeToday())return showMade(madeToday());mk={list:store.get('rumos-mk')||[]};$('cname').value=store.get('rumos-name')||'';$('csearch').value='';$('hits').innerHTML='';$('makeForm').hidden=false;$('makeDone').hidden=true;$('mkBack').hidden=false;drawPicks();$('make').hidden=false;($('cname').value?$('csearch'):$('cname')).focus()}
-function drawPicks(){$('picks').innerHTML=[0,1,2,3,4].map(k=>{const i=mk.list[k];return i==null?`<li>${k+1}. Escolha uma cidade <small>×${MULT[k]}</small></li>`:`<li class="on"><b>${k+1}. ${esc(C[i][0])} <i style="font-style:normal;color:var(--muted)">${C[i][1]}</i></b><small>×${MULT[k]}</small><button data-rm="${k}" aria-label="Tirar ${esc(C[i][0])}">Tirar</button></li>`}).join('');
- $('mkGo').disabled=!(mk.list.length===5&&$('cname').value.trim());store.set('rumos-mk',mk.list)}
-$('picks').addEventListener('click',e=>{const k=e.target.dataset.rm;if(k!=null){mk.list.splice(+k,1);drawPicks();$('csearch').focus()}});
-$('cname').addEventListener('input',()=>{store.set('rumos-name',$('cname').value);drawPicks()});
-$('csearch').addEventListener('input',()=>{const t=plain($('csearch').value.trim());if(t.length<2){$('hits').innerHTML='';return}
- const a=[],b=[];C.forEach((c,i)=>{if(mk.list.includes(i))return;const n=plain(c[0]);if(n.startsWith(t))a.push(i);else if(n.includes(t))b.push(i)});
- const h=[...a.sort((x,y)=>C[y][6]-C[x][6]),...b.sort((x,y)=>C[y][6]-C[x][6])].slice(0,6);
- $('hits').innerHTML=h.length?h.map(i=>`<button data-add="${i}">${esc(C[i][0])}<i>${C[i][1]} · ${nf(C[i][6])} hab.</i></button>`).join(''):'<p class="fine" style="margin:0">Nenhuma cidade com esse nome.</p>'});
-$('hits').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||mk.list.length>=5)return;mk.list.push(+b.dataset.add);$('csearch').value='';$('hits').innerHTML='';drawPicks();if(mk.list.length<5)$('csearch').focus()});
-const slug=t=>plain(t).replace(/[^a-z0-9]/g,'').slice(0,20)||'amigo';
-const cap1=t=>t.charAt(0).toUpperCase()+t.slice(1);
-function madeToday(){const m=store.get('rumos-made');return m&&m.day===today()?m:null}
-function showMade(m,fresh){$('mkLink').textContent=m.url;$('makeForm').hidden=true;$('makeDone').hidden=false;$('mkBack').hidden=true;$('mkRk').hidden=true;
- $('mkMsg').textContent=fresh?'Desafio criado. Ele vale até meia-noite.':'Você já criou o desafio de hoje. Amanhã dá para criar outro.';
- $('mkWa').href=waLink(`Te desafio no rumo! Escolhi 5 cidades do Brasil. Será que você acha no mapa? Vale só hoje.\n${m.url}`);mk.url=m.url;mk.code=m.code;$('mkCopy').focus()}
-$('mkGo').onclick=()=>{if(madeToday())return showMade(madeToday());const day=today(),code=slug($('cname').value)+'-'+day.replace(/-/g,'')+'-'+mk.list.map(i=>C[i][5].toString(36)).join('-'),url=SITE+'#desafio-'+code;
- const m={day,url,code};store.set('rumos-made',m);store.set('rumos-mk',[]);showMade(m,true);track('criar_desafio')};
-$('mkWa').addEventListener('click',()=>track('compartilhar','convite-whatsapp'));
-$('mkCopy').onclick=async()=>{track('compartilhar','convite-copiar');try{await navigator.clipboard.writeText(mk.url);$('mkMsg').textContent='Link copiado. Agora é só colar.'}catch(e){$('mkMsg').textContent='Não deu para copiar. Selecione o link acima.'}};
-$('mkRank').onclick=()=>{$('mkRk').hidden=false;rankList($('mkRk'),mk.code,null,'Ranking do seu desafio')};
-function readInvite(){const m=/^#desafio-([a-z0-9]{1,20})-(\d{8})((?:-[a-z0-9]{3,6}){5})$/.exec(location.hash);if(!m)return null;
- const ids=m[3].slice(1).split('-').map(x=>parseInt(x,36)),idx=new Map(C.map((c,i)=>[c[5],i])),q=ids.map(x=>idx.get(x));
- if(q.some(x=>x==null)||new Set(q).size<5)return null;const d=m[2];return{who:cap1(m[1]),q,code:m[1]+'-'+d+m[3],day:`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`}}
-function showInvite(v){closeAll();document.body.classList.add('idle');const d=store.get('rumos-ch-'+v.code),old=v.day!==today();
- $('invT').textContent=old?`Desafio de ${v.who} encerrado`:`${v.who} te desafiou!`;
- $('invP').textContent=old?`Esse desafio valia só em ${longDate(v.day)}. Veja como ficou o ranking.`:d?`Você já jogou e fez ${total(d)} pontos.`:`Ache as 5 cidades que ${v.who} escolheu. Vale até meia-noite. As últimas valem mais pontos.`;
- $('invGo').hidden=old&&!d;$('invGo').textContent=d?'Ver meu resultado':'Aceitar desafio';$('invGo').onclick=()=>start('amigo',v);
- $('invRk').hidden=!RANK.url;if(RANK.url)rankList($('invRk'),v.code,store.get('rumos-rk-'+v.code),old?'Ranking final':'Ranking de hoje',5);
- $('invite').hidden=false;$('invGo').focus()}
-/* ranking */
-const rh=()=>({apikey:RANK.key,Authorization:'Bearer '+RANK.key});
-async function rankGet(code,n=100){const r=await fetch(`${RANK.url}/rest/v1/scores?challenge=eq.${encodeURIComponent(code)}&select=name,total&order=total.desc,created_at.asc&limit=${n}`,{headers:rh()});if(!r.ok)throw 0;return r.json()}
-async function rankPost(o){const r=await fetch(`${RANK.url}/rest/v1/scores`,{method:'POST',headers:{...rh(),'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(o)});if(!r.ok)throw 0}
-/* Métricas sem cookies: eventos anônimos na tabela events (veja supabase.sql).
-   Um código aleatório fica só neste aparelho para contar quem volta no dia seguinte.
-   Não guarda IP, nome nem localização. Respeita o Global Privacy Control e não conta a prévia nem testes locais. */
-function track(ev,info=null,score=null){
- if(!RANK.url||navigator.globalPrivacyControl||/claude|anthropic|localhost|127\.0\.0\.1/.test(location.hostname))return;
- let aid=store.get('rumos-aid');if(!aid){aid=Math.random().toString(36).slice(2,12);store.set('rumos-aid',aid)}
- try{fetch(`${RANK.url}/rest/v1/events`,{method:'POST',keepalive:true,headers:{...rh(),'Content-Type':'application/json',Prefer:'return=minimal'},
-  body:JSON.stringify({aid,ev,mode:S?.mode||null,info,score})}).catch(()=>{})}catch(e){}}
-async function rankList(el,code,me,title,n){if(!RANK.url){el.innerHTML='<h3>Ranking</h3><p>O ranking entra no ar em breve.</p>';el.hidden=false;return}
- el.innerHTML=`<h3>${esc(title)}</h3><p>Carregando…</p>`;el.hidden=false;
- try{const l=await rankGet(code,n||100);el.innerHTML=`<h3>${esc(title)}</h3>`+(l.length?`<ol>${l.map(x=>`<li class="${x.name===me?'me':''}"><b>${esc(x.name)}</b><span class="tnum">${x.total}</span></li>`).join('')}</ol>`:'<p>Ninguém jogou ainda. Seja o primeiro!</p>')}
- catch(e){el.innerHTML=`<h3>${esc(title)}</h3><p>Não foi possível carregar o ranking. Tente de novo mais tarde.</p>`}}
-function drawRank(){const el=$('rk');if(S.mode!=='amigo'){el.hidden=true;return}
- const me=store.get('rumos-rk-'+S.code);
- if(me||!RANK.url||S.day!==today())return rankList(el,S.code,me,'Ranking de hoje');
- el.hidden=false;el.innerHTML=`<h3>Entre no ranking</h3><p>Coloque seu nome para aparecer no ranking de hoje do desafio de ${esc(S.who)}.</p><form id="rkF"><input id="rkName" maxlength="20" autocomplete="nickname" placeholder="Seu nome" required><button>Entrar</button></form>`;
- $('rkName').value=store.get('rumos-name')||'';
- $('rkF').onsubmit=async e=>{e.preventDefault();const name=$('rkName').value.trim().slice(0,20);if(!name)return;const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='Enviando…';
-  try{await rankPost({challenge:S.code,day:S.day,name,total:total(),rounds:S.res.map(r=>r.p)});store.set('rumos-rk-'+S.code,name);store.set('rumos-name',name);track('ranking',null,total());rankList(el,S.code,name,'Ranking de hoje')}
-  catch(err){btn.disabled=false;btn.textContent='Tentar de novo';el.querySelector('p').textContent='Não foi possível entrar no ranking. Verifique a conexão e tente de novo.'}}}
-addEventListener('hashchange',()=>{const v=C.length&&readInvite();if(v)showInvite(v)});
-addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&$('start').hidden&&$('end').hidden&&$('loading').hidden&&!$('go').disabled&&document.activeElement===document.body){e.preventDefault();$('go').click()}
- if(e.key==='Escape'){if(!$('drawer').hidden)closeDrawer();else if(!$('end').hidden)$('end').hidden=true}});
-
-async function load(){
- $('retry').hidden=true;$('loadMsg').textContent='Carregando o mapa…';
- if(!map){
-  map=L.map('map',{zoomSnap:.25,minZoom:3,maxZoom:SAT?17:10,maxBounds:[[-45,-95],[16,-20]],zoomControl:false});
-  L.control.zoom({position:'topright',zoomInTitle:'Aproximar',zoomOutTitle:'Afastar'}).addTo(map);
-  map.attributionControl.setPrefix(false);
-  if(!SAT)L.imageOverlay(IMG,IMG_B,{attribution:'Relevo: Natural Earth'}).addTo(map);
-  if(SAT)L.tileLayer(SAT,{maxZoom:17,attribution:'Imagens: Esri, Maxar, Earthstar Geographics'}).addTo(map);
-  if(!SAT)map.getContainer().style.background='#7fb0d4';
-  map.fitBounds(BR);layer=L.layerGroup().addTo(map);
-  map.on('click',e=>setGuess(e.latlng))}
- const res=await fetch('data.json');if(!res.ok)throw 0;
- const total=+res.headers.get('content-length')||520000,rd=res.body.getReader();let got=0;const parts=[];
- for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('loadBar').style.width=Math.min(100,got/total*100)+'%';$('loadMsg').textContent=`Carregando municípios… ${Math.round(got/1024)} KB`}
- const D=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));C=D.c;BYCODE=new Map(C.map((c,i)=>[String(c[5]),i]));
- UFS=D.s.features.map(f=>({uf:f.properties.uf,rs:f.geometry.coordinates.map(p=>p[0])}));
-}
-function setTopH(){document.documentElement.style.setProperty('--top-h',$('top').offsetHeight+'px')}
-new ResizeObserver(setTopH).observe($('top'));
-function boot(saved){load().then(async()=>{$('loading').hidden=true;
-  if(saved&&saved.mode!=='livre'&&saved.day!==today()&&saved.phase!=='end')saved=null;
-  if(saved&&Array.isArray(saved.q)&&saved.q.length===5&&Array.isArray(saved.res)&&saved.res.every(r=>'pts'in r)){S=saved;for(const u of new Set(S.q.map(i=>C[i][1])))try{await loadUF(u)}catch(e){}if(S.g){const g=S.g;S.g=null;setGuess({lat:g[0],lng:g[1]})}render(S.phase!=='guess');if(S.phase==='end')showEnd()}
-  else{const v=readInvite();v?showInvite(v):showStart()}
-  let ref='direto';try{if(document.referrer)ref=new URL(document.referrer).hostname.replace(/^www\./,'').slice(0,40)}catch(e){}
-  track('abrir',/^#desafio-/.test(location.hash)?'convite':ref);
-  if(location.hash==='#reset')resetLocal()})
- .catch(()=>{$('loadMsg').textContent='Não foi possível carregar o mapa. Verifique sua conexão e tente de novo.';$('retry').hidden=false})}
-$('retry').onclick=()=>boot(null);
-/* #reset no endereço apaga o progresso salvo neste aparelho (para testes) */
-function resetLocal(){try{Object.keys(localStorage).filter(k=>/^(cade|rumos)-/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
- history.replaceState(null,'',location.pathname+location.search);showStart();toast('Progresso deste aparelho apagado')}
-addEventListener('hashchange',()=>{if(location.hash==='#reset'&&C.length)resetLocal()});
-/* virada do dia: novas cidades à meia-noite */
-let curDay=today();
-/* até 22/12/2026, municípios sem contorno gravavam resultados quebrados: apaga esses para a partida poder ser refeita */
-try{for(const k of Object.keys(localStorage))if(/^(cade-dia3|rumos-uf|rumos-ch-.*)$/.test(k)&&store.get(k)?.res?.some(r=>!r.np))localStorage.removeItem(k)}catch(e){}
-function dayCheck(){if(today()===curDay||!C.length)return;curDay=today();
- if(S&&(S.mode==='dia'||S.mode==='uf')&&S.phase!=='end'){toast('Virou o dia: as cidades mudaram');showStart();return}
- if(!$('start').hidden)showStart();else if(!$('invite').hidden){const v=readInvite();if(v)showInvite(v)}}
-setInterval(dayCheck,30000);addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
-window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d)):boot(window.claude?.hot?.data);
-}
-</script>
 </body>
 </html>
