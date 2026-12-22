@@ -140,6 +140,9 @@ const drawSummary = fit => view.drawResults(S.res, { fit, summary: true });
 function renderSheet(fresh) {
   const go = $('go'), guess = S.phase === 'guess';
   $('ticket').hidden = S.phase !== 'shown';
+  $('mCopy').hidden = S.phase !== 'end';
+  go.classList.toggle('second', S.phase === 'end');
+  if (S.phase === 'end') resetCopy($('mCopy'));
   go.disabled = guess && !S.g;
   go.textContent = guess ? (S.g ? 'Confirmar palpite' : 'Toque no mapa para marcar')
     : S.phase === 'end' ? 'Ver resumo' : isTraining() || S.i < 4 ? 'Próxima cidade' : 'Ver resultado';
@@ -185,13 +188,11 @@ function showTrip(r, fresh) {
 
 /* ---------- fim da partida ---------- */
 function showEnd() {
-  const t = total(), text = shareText();
+  const t = total();
   $('endTitle').textContent = rankTitle(t);
   $('endSub').textContent = `${modeName(S)} · ${longDate(S.day)}`;
   $('endBar').innerHTML = scoreBar(S.res);
   $('endMap').innerHTML = resultMap(S);
-  $('wa').href = whatsapp(text);
-  $('xx').href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
   $('rows').innerHTML = S.res.map((r, i) => {
     const c = cities[r.c];
     const miss = r.d <= 0 ? 'dentro do município' : fmtKm(r.d) + (r.w >= 0 ? ` · marcou em ${cities[r.w].name}` : r.w === -1 ? ' · marcou fora do Brasil' : '');
@@ -199,30 +200,42 @@ function showEnd() {
   }).join('');
   drawRankEntry();
   $('moreModes').innerHTML = modeTiles(S.mode);
-  resetCopy();
+  prepareShare(S, $('copy'), $('wa'), $('xx'), $('copied'));
   openScreen('end');
   countUp($('endTotal'), t, 900);
 }
 
 const whatsapp = text => 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);   // o wa.me estraga os emojis no Android
-function shareText() {
-  const head = S.mode === 'uf' ? UF_NAMES[S.uf] : S.mode === 'amigo' ? `Desafio de ${S.who}` : 'Brasil 🇧🇷';
-  return [`RUMO - ${head}`, `Desafio ${shortDate(S.day)}`, S.res.map(r => r.p + emoji(r.p)).join(' '), `Score: ${total()}`,
-    S.mode === 'amigo' ? `${SITE}#desafio-${S.code}` : SITE].join('\n');
+function shareText(g) {
+  const head = g.mode === 'uf' ? UF_NAMES[g.uf] : g.mode === 'amigo' ? `Desafio de ${g.who}` : 'Brasil 🇧🇷';
+  return [`RUMO - ${head}`, `Desafio ${shortDate(g.day)}`, g.res.map(r => r.p + emoji(r.p)).join(' '), `Score: ${total(g)}`,
+    g.mode === 'amigo' ? `${SITE}#desafio-${g.code}` : SITE].join('\n');
 }
 async function copyTo(button, text, done) {
   try { await navigator.clipboard.writeText(text); } catch { return false; }
   button.innerHTML = icon('check') + done;
   return true;
 }
-const resetCopy = () => { $('copy').innerHTML = icon('copy') + 'Copiar resultado'; $('copied').textContent = ''; };
-$('copy').onclick = async () => {
-  const text = shareText();
-  event('compartilhar', { info: 'copiar' });
-  $('copied').textContent = await copyTo($('copy'), text, 'Copiado') ? 'Agora é só colar.' : 'Não deu para copiar. Selecione o texto: ' + text;
-};
-$('wa').addEventListener('click', () => event('compartilhar', { info: 'whatsapp' }));
-$('xx').addEventListener('click', () => event('compartilhar', { info: 'x' }));
+const resetCopy = button => { button.innerHTML = icon('copy') + 'Copiar resultado'; };
+/* o mesmo compartilhar aparece no resumo, no mapa depois do resumo e no início de quem já jogou hoje */
+let doneToday = null;
+function prepareShare(game, copy, wa, x, message) {
+  const text = shareText(game);
+  resetCopy(copy); message.textContent = '';
+  wa.href = whatsapp(text);
+  x.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
+}
+async function copyResult(game, button, tell) {
+  const text = shareText(game);
+  track('compartilhar', { mode: game.mode, info: 'copiar' });
+  tell(await copyTo(button, text, 'Copiado') ? 'Agora é só colar.' : 'Não deu para copiar. Selecione o texto: ' + text);
+}
+$('copy').onclick = () => copyResult(S, $('copy'), t => { $('copied').textContent = t; });
+$('dCopy').onclick = () => copyResult(doneToday, $('dCopy'), t => { $('dCopied').textContent = t; });
+$('mCopy').onclick = () => copyResult(S, $('mCopy'), toast);
+for (const [id, info] of [['wa', 'whatsapp'], ['xx', 'x'], ['dWa', 'whatsapp'], ['dXx', 'x']]) {
+  $(id).addEventListener('click', () => track('compartilhar', { mode: (S || doneToday).mode, info }));
+}
 
 function drawRankEntry() {
   const el = $('rk');
@@ -319,14 +332,16 @@ function showStart() {
   leaveGame();
   stopTrip(); S = null; view.clearGuess(); view.clearResults();
   if (location.hash.startsWith('#desafio-')) history.replaceState(null, '', location.pathname + location.search);
-  const done = finishedToday(KEYS.dia);
+  const done = doneToday = finishedToday(KEYS.dia);
+  $('dShare').hidden = !done; $('bDia').classList.toggle('second', !!done);
+  if (done) prepareShare(done, $('dCopy'), $('dWa'), $('dXx'), $('dCopied'));
   $('lead').textContent = done ? `Hoje você fez ${total(done)} pontos.` : `Ache no mapa as 5 cidades de hoje, ${longDate(today()).replaceAll(' ', '\u00a0')}.`;
   $('bDia').textContent = done ? 'Ver resultado de hoje' : 'Iniciar';
   $('bDiaSub').textContent = done ? 'Novas cidades à meia-noite.' : 'Desafio diário - Brasil: igual para todo mundo';
   $('rules').open = false;
   $('startModes').innerHTML = modeTiles('dia');
   openScreen('start');
-  view.frameHome(null, { beside: $('start').querySelector('.intro') });
+  view.frameHome(null, { beside: $('start').querySelector('.card') });
 }
 let toastTimer;
 function toast(text) {

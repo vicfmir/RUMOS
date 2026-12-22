@@ -4,9 +4,9 @@ import { MULT, band } from './rules.js';
 import { BRAZIL } from './config.js';
 
 const PIN = 'M0 0C-4.2-9.5-15-14-15-26.5a15 15 0 0 1 30 0C15-14 4.2-9.5 0 0z';
-export const COLORS = { guess: '#ff7a59', city: '#f7ecd6', ink: '#0e343d' };
+export const COLORS = { guess: '#cf5f3b', city: '#f7ecd6', ink: '#0e343d' };
 
-/* palpite: pino coral. cidade: pino areia com a agulha da marca. No fim da partida, os dois levam o número da rodada. */
+/* palpite: pino terracota. cidade: pino areia com a agulha da marca. No fim da partida, os dois levam o número da rodada. */
 export function pinSvg(kind, label = '') {
   const inner = label ? `<text y="-20.6" text-anchor="middle">${label}</text>`
     : kind === 'guess' ? `<circle cy="-26.5" r="5.5" fill="#fff"/>`
