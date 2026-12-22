@@ -15,6 +15,7 @@ Site estático, sem etapa de build. Para rodar: `python3 -m http.server` e abrir
 | `js/data.js` | carga das cidades e das divisas |
 | `js/map.js`, `js/graphics.js` | mapa, pinos, barra de pontos e minimapa |
 | `js/phrases.js` | frases de distância |
+| `js/history.js` | sequência de dias, média e recorde |
 | `js/ranking.js` | ranking e métricas |
 | `tools/` | scripts que geram `data.json` e `mun/` |
 
