@@ -198,7 +198,7 @@ function showEnd() {
   $('rows').innerHTML = S.res.map((r, i) => {
     const c = cities[r.c];
     const miss = r.d <= 0 ? 'dentro do município' : fmtKm(r.d) + (r.w >= 0 ? ` · marcou em ${cities[r.w].name}` : r.w === -1 ? ' · marcou fora do Brasil' : '');
-    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><span class="km tnum">${r.d <= 0 ? 'na mosca' : fmtKm(r.d)}</span><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : ''}</div><em class="tnum">${r.pts}<small>/ ${100 * MULT[i]}</small></em></li>`;
+    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><span class="km tnum">${r.d <= 0 ? 'na mosca' : fmtKm(r.d)}</span><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : ''}</div><em class="tnum" aria-label="${r.p} de 100${MULT[i] > 1 ? `, vale ${MULT[i]} vezes` : ''}">${r.p}<span class="x">${MULT[i] > 1 ? '×' + MULT[i] : ''}</span></em></li>`;
   }).join('');
   drawRankEntry();
   $('moreModes').innerHTML = modeTiles(S.mode);
