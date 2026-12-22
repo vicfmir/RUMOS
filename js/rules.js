@@ -63,9 +63,12 @@ function draw(pools, random) {
   return out;
 }
 
+/* Dias com novo sorteio pedido depois de o desafio já estar no ar: o sufixo muda a semente só daquele dia. */
+const REDRAWN = { '2026-12-22': '-2' };
+
 export function drawBrazil(cities, day) {
   const pool = t => indexes(cities, c => c.tier === t);
-  return draw({ 1: pool(1), 2: pool(2), 3: pool(3) }, rng('cade-' + day));
+  return draw({ 1: pool(1), 2: pool(2), 3: pool(3) }, rng('cade-' + day + (REDRAWN[day] || '')));
 }
 
 export function ufOfDay(ufs, day) {

@@ -29,7 +29,9 @@ const total = (g = S) => g.res.reduce((sum, r) => sum + r.pts, 0);
 const modeName = g => ({
   dia: 'Desafio diário - Brasil', uf: `Desafio diário - ${UF_NAMES[g.uf]}`, amigo: `Desafio de ${g.who}`, livre: 'Treino',
 })[g.mode];
-const finishedToday = key => { const g = store.get(key); return g?.day === today() && g.phase === 'end' ? g : null; };
+/* um resultado do Brasil só vale se as cidades ainda forem as do dia (o dia pode ter sido sorteado de novo) */
+const isCurrent = g => g.day === today() && (g.mode !== 'dia' || String(g.q) === String(drawBrazil(cities, g.day)));
+const finishedToday = key => { const g = store.get(key); return g?.phase === 'end' && isCurrent(g) ? g : null; };
 const event = (ev, extra) => track(ev, { mode: S?.mode, ...extra });
 const snapshot = () => window.claude?.hot?.snapshot?.(() => S);
 
@@ -47,7 +49,7 @@ function start(mode, invite = {}) {
 
   const saved = mode !== 'livre' && store.get(saveKey(g));
   closeScreens();
-  if (saved && saved.phase === 'end' && (mode === 'amigo' || saved.day === day)) {
+  if (saved && saved.phase === 'end' && (mode === 'amigo' || isCurrent(saved))) {
     S = saved;
     view.clearGuess();
     render(); showEnd();
