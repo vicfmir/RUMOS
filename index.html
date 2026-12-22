@@ -19,8 +19,7 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="data.json" as="fetch" crossorigin>
 <link rel="modulepreload" href="js/app.js">
 <link rel="stylesheet" href="vendor/leaflet.css">
@@ -31,46 +30,35 @@
 <body class="idle">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="mark-pin" viewBox="-15 -41.5 30 41.5"><path d="M0 0C-4.2-9.5-15-14-15-26.5a15 15 0 0 1 30 0C15-14 4.2-9.5 0 0z" fill="#ff7a59"/><circle cy="-26.5" r="10.2" fill="#fbf5ea"/><g transform="translate(0 -26.5) rotate(45)"><path d="M-3 0 0-8.4 3 0z" fill="#0e343d"/><path d="M-3 0 0 8.4 3 0z" fill="#e2a48e"/></g></symbol>
-<symbol id="wordmark" viewBox="0 -2 232.4 74.1"><path d="M17 15.8V27.2H0V13.2Q0 10.3 1.6 8.1Q3.1 6 5.6 4.4Q9.1 2.3 13.8 1.2Q18.5 0.1 23.5 0.1Q34.4 0.1 34.4 7.8Q34.4 9.6 33.9 11.2Q33.4 12.7 32.7 13.8Q31.7 13.6 30.3 13.5Q28.9 13.4 27.2 13.4Q24.7 13.4 21.9 14Q19.1 14.6 17 15.8ZM0 23.7H17V50Q15.9 50.3 13.9 50.6Q11.8 50.9 9.4 50.9Q4.5 50.9 2.3 49.2Q0 47.5 0 42.9ZM41.1 30.8V24.2H58.1V30.8Q58.1 34.8 60.2 36.6Q62.2 38.4 65.9 38.4Q68.2 38.4 69.7 38Q71.2 37.6 71.9 37.2V24.2H88.9V39.7Q88.9 42.2 87.9 44Q86.8 45.9 84.7 47.2Q81.2 49.4 76.3 50.5Q71.5 51.7 65.8 51.7Q58.6 51.7 53 49.5Q47.4 47.4 44.2 42.8Q41.1 38.2 41.1 30.8ZM88.9 28.5H71.9V1.7Q73 1.4 75 1.1Q77.1 0.8 79.5 0.8Q84.5 0.8 86.7 2.4Q88.9 4.1 88.9 8.8ZM58.1 28.5H41.1V1.7Q42.2 1.4 44.2 1.1Q46.3 0.8 48.7 0.8Q53.7 0.8 55.9 2.4Q58.1 4.1 58.1 8.8ZM144.9 16.7V28H127.9V19Q127.9 16 126.2 14.6Q124.4 13.3 121.9 13.3Q120 13.3 118.6 13.8Q117.2 14.4 116.3 14.9V28H99.3V12.8Q99.3 10.1 100.4 8.4Q101.6 6.7 103.6 5.3Q107 2.9 112 1.4Q117.1 0 122.6 0Q127.3 0 131.6 1.4Q135.9 2.9 139.4 6.1Q140.2 6.8 141.1 7.5Q141.9 8.2 142.3 9Q143.4 10.7 144.2 12.7Q144.9 14.7 144.9 16.7ZM173.5 18.5V28H156.5V19Q156.5 16 154.9 14.6Q153.3 13.3 150.7 13.3Q148.8 13.3 147.1 14Q145.4 14.8 144.3 15.7L135 6.2Q138.5 3.7 142.8 1.8Q147 0 153.3 0Q158.4 0 163 1.8Q167.7 3.6 170.6 7.6Q173.5 11.7 173.5 18.5ZM99.3 23.7H116.3V50Q115.2 50.3 113.1 50.6Q111.1 50.9 108.7 50.9Q103.8 50.9 101.5 49.2Q99.3 47.5 99.3 42.9ZM127.9 23.7H144.9V50Q143.8 50.3 141.8 50.6Q139.7 50.9 137.3 50.9Q132.4 50.9 130.2 49.2Q127.9 47.5 127.9 42.9ZM156.5 23.7H173.5V50Q172.4 50.3 170.4 50.6Q168.3 50.9 165.9 50.9Q161 50.9 158.8 49.2Q156.5 47.5 156.5 42.9Z" fill="currentColor"/><g transform="translate(206.0 71.7) scale(1.753)"><path d="M0 0C-4.2-9.5-15-14-15-26.5a15 15 0 0 1 30 0C15-14 4.2-9.5 0 0z" fill="#ff7a59"/><circle cy="-26.5" r="10.2" fill="#fbf5ea"/><g transform="translate(0 -26.5) rotate(45)"><path d="M-3 0 0-8.4 3 0z" fill="#0e343d"/><path d="M-3 0 0 8.4 3 0z" fill="#e2a48e"/></g></g></symbol>
+<symbol id="wordmark" viewBox="0 -2 254.3 74.1"><path d="M5.8 50V-0.1H20.3L21.4 7.6H22.1Q23.4 4.8 25.3 2.8Q27.2 0.7 29.8 -0.3Q32.3 -1.4 35.3 -1.4Q37.1 -1.4 38.7 -1Q40.2 -0.7 41 -0.3V14.5H34.9Q31.9 14.5 29.7 15.3Q27.5 16.1 26.1 17.7Q24.8 19.4 24.1 21.7Q23.4 24 23.4 26.9V50ZM65.1 51.1Q56.2 51.1 51.7 46.3Q47.1 41.5 47.1 32.2V-0.1H64.8V29.9Q64.8 31.8 65.2 33.3Q65.7 34.8 66.7 35.8Q67.6 36.8 69 37.4Q70.4 37.9 72.3 37.9Q75 37.9 77.1 36.7Q79.1 35.4 80.3 33.3Q81.5 31.2 81.5 28.7V-0.1H99.1V50H84.7L83.7 42.5H83Q81.1 45.2 78.3 47.2Q75.5 49.2 72.1 50.2Q68.7 51.1 65.1 51.1ZM110.8 50V-0.1H125.2L126.4 7.3H127.1Q129 4.5 131.6 2.6Q134.3 0.6 137.5 -0.3Q140.7 -1.3 144.1 -1.3Q149.8 -1.3 153.7 0.9Q157.6 3 159.5 7.3H160.2Q162.1 4.5 164.7 2.6Q167.4 0.6 170.6 -0.3Q173.8 -1.3 177.1 -1.3Q182.9 -1.3 186.8 0.8Q190.7 3 192.6 7.2Q194.6 11.3 194.6 17.6V50H177V19.9Q177 18 176.5 16.5Q176.1 15.1 175.2 14Q174.4 13 173.1 12.5Q171.8 11.9 170.1 11.9Q167.6 11.9 165.6 13.2Q163.6 14.4 162.6 16.5Q161.5 18.6 161.5 21.1V50H143.9V19.9Q143.9 18 143.5 16.5Q143 15.1 142.1 14Q141.2 13 139.9 12.5Q138.6 11.9 137 11.9Q134.5 11.9 132.5 13.2Q130.6 14.4 129.5 16.5Q128.4 18.6 128.4 21.1V50Z" fill="currentColor"/><g transform="translate(227.9 71.7) scale(1.753)"><path d="M0 0C-4.2-9.5-15-14-15-26.5a15 15 0 0 1 30 0C15-14 4.2-9.5 0 0z" fill="#ff7a59"/><circle cy="-26.5" r="10.2" fill="#fbf5ea"/><g transform="translate(0 -26.5) rotate(45)"><path d="M-3 0 0-8.4 3 0z" fill="#0e343d"/><path d="M-3 0 0 8.4 3 0z" fill="#e2a48e"/></g></g></symbol>
 <symbol id="i-list" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128ZM40,76H216a12,12,0,0,0,0-24H40a12,12,0,0,0,0,24ZM216,180H40a12,12,0,0,0,0,24H216a12,12,0,0,0,0-24Z"/></symbol>
 <symbol id="i-x" viewBox="0 0 256 256"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></symbol>
-<symbol id="i-play" viewBox="0 0 256 256"><path d="M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z"/></symbol>
-<symbol id="i-calendar-dots" viewBox="0 0 256 256"><path d="M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Zm92-76a16,16,0,1,1-16-16A16,16,0,0,1,144,128Zm48,0a16,16,0,1,1-16-16A16,16,0,0,1,192,128ZM96,176a16,16,0,1,1-16-16A16,16,0,0,1,96,176Zm48,0a16,16,0,1,1-16-16A16,16,0,0,1,144,176Zm48,0a16,16,0,1,1-16-16A16,16,0,0,1,192,176Z"/></symbol>
-<symbol id="i-map-trifold" viewBox="0 0 256 256"><path d="M231.38,46.54a12,12,0,0,0-10.29-2.18L161.4,59.28l-60-30a12,12,0,0,0-8.28-.91l-64,16A12,12,0,0,0,20,56V200a12,12,0,0,0,14.91,11.64L94.6,196.72l60,30a12,12,0,0,0,8.28.91l64-16A12,12,0,0,0,236,200V56A12,12,0,0,0,231.38,46.54ZM108,59.42l40,20V196.58l-40-20Zm-64,6,40-10V174.63l-40,10ZM212,190.63l-40,10V81.37l40-10Z"/></symbol>
-<symbol id="i-users-three" viewBox="0 0 256 256"><path d="M164.38,181.1a52,52,0,1,0-72.76,0,75.89,75.89,0,0,0-30,28.89,12,12,0,0,0,20.78,12,53,53,0,0,1,91.22,0,12,12,0,1,0,20.78-12A75.89,75.89,0,0,0,164.38,181.1ZM100,144a28,28,0,1,1,28,28A28,28,0,0,1,100,144Zm147.21,9.59a12,12,0,0,1-16.81-2.39c-8.33-11.09-19.85-19.59-29.33-21.64a12,12,0,0,1-1.82-22.91,20,20,0,1,0-24.78-28.3,12,12,0,1,1-21-11.6,44,44,0,1,1,73.28,48.35,92.18,92.18,0,0,1,22.85,21.69A12,12,0,0,1,247.21,153.59Zm-192.28-24c-9.48,2.05-21,10.55-29.33,21.65A12,12,0,0,1,6.41,136.79,92.37,92.37,0,0,1,29.26,115.1a44,44,0,1,1,73.28-48.35,12,12,0,1,1-21,11.6,20,20,0,1,0-24.78,28.3,12,12,0,0,1-1.82,22.91Z"/></symbol>
-<symbol id="i-users" viewBox="0 0 256 256"><path d="M125.18,156.94a64,64,0,1,0-82.36,0,100.23,100.23,0,0,0-39.49,32,12,12,0,0,0,19.35,14.2,76,76,0,0,1,122.64,0,12,12,0,0,0,19.36-14.2A100.33,100.33,0,0,0,125.18,156.94ZM44,108a40,40,0,1,1,40,40A40,40,0,0,1,44,108Zm206.1,97.67a12,12,0,0,1-16.78-2.57A76.31,76.31,0,0,0,172,172a12,12,0,0,1,0-24,40,40,0,1,0-10.3-78.67,12,12,0,1,1-6.16-23.19,64,64,0,0,1,57.64,110.8,100.23,100.23,0,0,1,39.49,32A12,12,0,0,1,250.1,205.67Z"/></symbol>
-<symbol id="i-target" viewBox="0 0 256 256"><path d="M229.26,90.4a108,108,0,0,1-177.63,114A108,108,0,0,1,195.41,43.63l20.1-20.11a12,12,0,0,1,17,17l-96,96a12,12,0,1,1-17-17l24-24a36,36,0,1,0,19.76,39.65,12,12,0,0,1,23.53,4.74,60,60,0,1,1-25.73-62L178.3,60.74a84,84,0,1,0,28.46,38,12,12,0,1,1,22.5-8.35Z"/></symbol>
-<symbol id="i-question" viewBox="0 0 256 256"><path d="M144,180a16,16,0,1,1-16-16A16,16,0,0,1,144,180Zm92-52A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128ZM128,64c-24.26,0-44,17.94-44,40v4a12,12,0,0,0,24,0v-4c0-8.82,9-16,20-16s20,7.18,20,16-9,16-20,16a12,12,0,0,0-12,12v8a12,12,0,0,0,23.73,2.56C158.31,137.88,172,122.37,172,104,172,81.94,152.26,64,128,64Z"/></symbol>
 <symbol id="i-check" viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></symbol>
 <symbol id="i-copy" viewBox="0 0 256 256"><path d="M216,28H88A12,12,0,0,0,76,40V76H40A12,12,0,0,0,28,88V216a12,12,0,0,0,12,12H168a12,12,0,0,0,12-12V180h36a12,12,0,0,0,12-12V40A12,12,0,0,0,216,28ZM156,204H52V100H156Zm48-48H180V88a12,12,0,0,0-12-12H100V52H204Z"/></symbol>
 <symbol id="i-whatsapp-logo" viewBox="0 0 256 256"><path d="M187.3,159.06A36.09,36.09,0,0,1,152,188a84.09,84.09,0,0,1-84-84A36.09,36.09,0,0,1,96.94,68.7,12,12,0,0,1,110,75.1l11.48,23a12,12,0,0,1-.75,12l-8.52,12.78a44.56,44.56,0,0,0,20.91,20.91l12.78-8.52a12,12,0,0,1,12-.75l23,11.48A12,12,0,0,1,187.3,159.06ZM236,128A108,108,0,0,1,78.77,224.15L46.34,235A20,20,0,0,1,21,209.66l10.81-32.43A108,108,0,1,1,236,128Zm-24,0A84,84,0,1,0,55.27,170.06a12,12,0,0,1,1,9.81l-9.93,29.79,29.79-9.93a12.1,12.1,0,0,1,3.8-.62,12,12,0,0,1,6,1.62A84,84,0,0,0,212,128Z"/></symbol>
 <symbol id="i-x-logo" viewBox="0 0 256 256"><path d="M218.12,209.56l-61-95.8,59.72-65.69a12,12,0,0,0-17.76-16.14L143.81,92.77,106.12,33.56A12,12,0,0,0,96,28H48A12,12,0,0,0,37.88,46.44l61,95.8L39.12,207.93a12,12,0,1,0,17.76,16.14l55.31-60.84,37.69,59.21A12,12,0,0,0,160,228h48a12,12,0,0,0,10.12-18.44ZM166.59,204,69.86,52H89.41l96.73,152Z"/></symbol>
-<symbol id="i-map-pin" viewBox="0 0 256 256"><path d="M128,60a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,60Zm0,64a20,20,0,1,1,20-20A20,20,0,0,1,128,124Zm0-112a92.1,92.1,0,0,0-92,92c0,77.36,81.64,135.4,85.12,137.83a12,12,0,0,0,13.76,0,259,259,0,0,0,42.18-39C205.15,170.57,220,136.37,220,104A92.1,92.1,0,0,0,128,12Zm31.3,174.71A249.35,249.35,0,0,1,128,216.89a249.35,249.35,0,0,1-31.3-30.18C80,167.37,60,137.31,60,104a68,68,0,0,1,136,0C196,137.31,176,167.37,159.3,186.71Z"/></symbol>
-<symbol id="i-ruler" viewBox="0 0 256 256"><path d="M238.15,70.54,185.46,17.86a20,20,0,0,0-28.29,0L17.85,157.17a20,20,0,0,0,0,28.29l52.69,52.68a20,20,0,0,0,28.29,0L238.15,98.83A20,20,0,0,0,238.15,70.54ZM84.68,218.34l-47-47L64,145l23.52,23.52a12,12,0,0,0,17-17L81,128l15-15,23.51,23.52a12,12,0,0,0,17-17L113,96l15-15,23.52,23.52a12,12,0,0,0,17-17L145,64l26.35-26.34,47,47Z"/></symbol>
 <symbol id="i-plus" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></symbol>
 <symbol id="i-minus" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z"/></symbol>
-<symbol id="i-medal" viewBox="0 0 256 256"><path d="M220,96A92,92,0,1,0,68,165.69V240a12,12,0,0,0,17.37,10.73L128,229.42l42.64,21.31A12,12,0,0,0,188,240V165.69A91.86,91.86,0,0,0,220,96ZM60,96a68,68,0,1,1,68,68A68.07,68.07,0,0,1,60,96ZM164,220.59l-30.64-15.32a12,12,0,0,0-10.74,0L92,220.58V180.66a92,92,0,0,0,72,0ZM128,148A52,52,0,1,0,76,96,52.06,52.06,0,0,0,128,148Zm0-80a28,28,0,1,1-28,28A28,28,0,0,1,128,68Z"/></symbol>
 <symbol id="i-corners-out" viewBox="0 0 256 256"><path d="M220,48V88a12,12,0,0,1-24,0V60H168a12,12,0,0,1,0-24h40A12,12,0,0,1,220,48ZM88,196H60V168a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H88a12,12,0,0,0,0-24Zm120-40a12,12,0,0,0-12,12v28H168a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V168A12,12,0,0,0,208,156ZM88,36H48A12,12,0,0,0,36,48V88a12,12,0,0,0,24,0V60H88a12,12,0,0,0,0-24Z"/></symbol>
 <symbol id="i-magnifying-glass" viewBox="0 0 256 256"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></symbol>
-<symbol id="i-ranking" viewBox="0 0 256 256"><path d="M108.62,103.79a12,12,0,0,1,7.59-15.17l12-4A12,12,0,0,1,144,96v40a12,12,0,0,1-24,0V112h0A12,12,0,0,1,108.62,103.79ZM252,208a12,12,0,0,1-12,12H16a12,12,0,0,1,0-24h4V104A20,20,0,0,1,40,84H76V56A20,20,0,0,1,96,36h64a20,20,0,0,1,20,20v68h36a20,20,0,0,1,20,20v52h4A12,12,0,0,1,252,208Zm-72-60v48h32V148Zm-80,48h56V60H100Zm-56,0H76V108H44Z"/></symbol>
-<symbol id="i-arrow-left" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H69l51.52,51.51a12,12,0,0,1-17,17l-72-72a12,12,0,0,1,0-17l72-72a12,12,0,0,1,17,17L69,116H216A12,12,0,0,1,228,128Z"/></symbol>
-<symbol id="i-link" viewBox="0 0 256 256"><path d="M117.18,188.74a12,12,0,0,1,0,17l-5.12,5.12A58.26,58.26,0,0,1,70.6,228h0A58.62,58.62,0,0,1,29.14,127.92L63.89,93.17a58.64,58.64,0,0,1,98.56,28.11,12,12,0,1,1-23.37,5.44,34.65,34.65,0,0,0-58.22-16.58L46.11,144.89A34.62,34.62,0,0,0,70.57,204h0a34.41,34.41,0,0,0,24.49-10.14l5.11-5.12A12,12,0,0,1,117.18,188.74ZM226.83,45.17a58.65,58.65,0,0,0-82.93,0l-5.11,5.11a12,12,0,0,0,17,17l5.12-5.12a34.63,34.63,0,1,1,49,49L175.1,145.86A34.39,34.39,0,0,1,150.61,156h0a34.63,34.63,0,0,1-33.69-26.72,12,12,0,0,0-23.38,5.44A58.64,58.64,0,0,0,150.56,180h.05a58.28,58.28,0,0,0,41.47-17.17l34.75-34.75a58.62,58.62,0,0,0,0-82.91Z"/></symbol>
 </svg>
 
 <div id="game">
  <div id="map" role="application" aria-label="Mapa de satélite do Brasil sem nomes de cidades nem divisas. Toque para marcar seu palpite."></div>
 
- <header class="top" id="top"><div class="qcard">
-  <div class="brand">
+ <header class="top" id="top">
+  <div class="bar">
    <button class="icon" id="menuBtn" aria-label="Abrir menu de modos" aria-expanded="false" aria-controls="drawer"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>
    <svg class="word" role="img" aria-label="rumo"><use href="#wordmark"/></svg>
    <span class="score tnum" id="score"></span>
   </div>
   <div class="prog" id="prog" aria-hidden="true"></div>
-  <div class="meta"><span id="round"></span><span class="chip" id="tier"></span></div>
-  <div class="city"><h1 id="city"></h1><span class="uf" id="uf"></span></div>
-  <p class="popl tnum" id="popl" hidden></p>
- </div></header>
+  <div class="plate">
+   <p class="meta"><span id="round"></span><span id="tier"></span></p>
+   <h1><span id="city"></span><span class="uf" id="uf"></span></h1>
+   <p class="popl tnum" id="popl" hidden></p>
+  </div>
+ </header>
 
  <div class="tools">
   <button class="icon" id="zoomIn" aria-label="Aproximar"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
@@ -78,27 +66,27 @@
   <button class="icon" id="recenter" aria-label="Enquadrar o mapa"><svg class="ic" aria-hidden="true"><use href="#i-corners-out"/></svg></button>
  </div>
 
- <div class="sheet" id="sheet"><div class="scard" id="scard">
-  <div class="say" id="say"></div>
-  <button id="go" disabled>Confirmar</button>
- </div></div>
+ <div class="sheet" id="sheet">
+  <div class="ticket" id="ticket" hidden></div>
+  <button id="go" class="wide" disabled></button>
+ </div>
 </div>
 <p class="sr" aria-live="polite" id="live"></p>
 <div class="toast" id="toast" role="status"></div>
 
 <div class="ov" id="start" hidden><div class="card" role="dialog" aria-modal="true" aria-label="rumo" tabindex="-1">
- <div class="hero"><div class="heromap" id="hero"></div><svg class="word" role="img" aria-label="rumo"><use href="#wordmark"/></svg><p>Ache cidades do Brasil no mapa</p></div>
- <ul class="howto">
-  <li><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg><span>Aparece o nome de uma cidade. Toque no mapa onde você acha que ela fica.</span></li>
-  <li><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg><span>Marcar dentro do município vale 100%. Quanto mais longe, menos pontos.</span></li>
-  <li><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg><span>São 5 cidades por dia, cada vez mais difíceis e valendo mais.</span></li>
- </ul>
- <ol class="steps" aria-label="Quanto vale cada cidade">
-  <li style="--h:1"><b>×1</b><span>Fácil</span></li><li style="--h:1"><b>×1</b><span>Fácil</span></li><li style="--h:2"><b>×2</b><span>Média</span></li><li style="--h:3"><b>×3</b><span>Difícil</span></li><li style="--h:3"><b>×3</b><span>Difícil</span></li>
- </ol>
- <button id="bDia" class="wide"></button>
- <p class="fine" id="bDiaSub"></p>
- <button class="ghost wide" id="bMore">Ver outros modos</button>
+ <div class="mural" aria-hidden="true"></div>
+ <div class="intro">
+  <svg class="word" role="img" aria-label="rumo"><use href="#wordmark"/></svg>
+  <p class="lead">Todo dia, 5 cidades do Brasil para achar no mapa.</p>
+  <p>Toque onde você acha que a cidade fica. Dentro do município vale 100%. Quanto mais longe, menos pontos.</p>
+  <ol class="worth" aria-label="Quanto vale cada cidade">
+   <li style="flex-grow:1"><b>×1</b>Fácil</li><li style="flex-grow:1"><b>×1</b>Fácil</li><li style="flex-grow:2"><b>×2</b>Média</li><li style="flex-grow:3"><b>×3</b>Difícil</li><li style="flex-grow:3"><b>×3</b>Difícil</li>
+  </ol>
+  <button id="bDia" class="wide"></button>
+  <p class="fine" id="bDiaSub"></p>
+  <button class="link" id="bMore">Ver outros modos</button>
+ </div>
 </div></div>
 
 <div class="ov" id="end" hidden><div class="card end" role="dialog" aria-modal="true" aria-labelledby="endTitle" tabindex="-1">
@@ -117,7 +105,7 @@
    <a id="wa" class="btn" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp-logo"/></svg>WhatsApp</a>
    <a id="xx" class="btn" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-x-logo"/></svg>Postar no X</a>
    <p id="copied" aria-live="polite"></p>
-   <button id="look" class="ghost wide"><svg class="ic" aria-hidden="true"><use href="#i-map-trifold"/></svg>Ver no mapa</button>
+   <button id="look" class="ghost wide">Ver no mapa</button>
   </div>
   <div class="rank" id="rk" hidden></div>
  </div>
@@ -135,7 +123,7 @@
    <div class="hits" id="hits"></div>
   </div>
   <ol class="picks" id="picks"></ol>
-  <button id="mkGo" class="wide" disabled><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Criar link do desafio</button>
+  <button id="mkGo" class="wide" disabled>Criar link do desafio</button>
  </div>
  <div id="makeDone" hidden>
   <p class="linkbox" id="mkLink"></p>
@@ -151,7 +139,7 @@
 </div></div>
 
 <div class="ov" id="invite" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="invT" tabindex="-1">
- <div class="tiles" aria-hidden="true"></div>
+ <div class="mural" aria-hidden="true"></div>
  <h2 id="invT"></h2>
  <p id="invP"></p>
  <div class="rank" id="invRk" hidden></div>
@@ -164,8 +152,8 @@
  <nav id="drawerNav" aria-label="Modos de jogo" tabindex="-1">
   <div class="brand"><svg class="word" role="img" aria-label="rumo"><use href="#wordmark"/></svg><button class="icon" id="drawerClose" aria-label="Fechar menu"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="modes" id="drawerList"></div>
-  <button class="mode plain" id="dHelp"><svg class="ic" aria-hidden="true"><use href="#i-question"/></svg><span><b>Como jogar</b><small>Ver as regras de novo</small></span></button>
-  <div class="tiles" aria-hidden="true"></div>
+  <button class="mode" id="dHelp"><b>Como jogar</b><small>Ver as regras de novo</small></button>
+  <div class="mural" aria-hidden="true"></div>
  </nav>
 </div>
 

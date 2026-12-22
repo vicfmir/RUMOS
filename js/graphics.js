@@ -67,12 +67,3 @@ export function resultMap(game) {
 ${marks.map(({ r, guess, city }) => r.d > 0 ? `<path class="leg" d="M${at(guess)}L${at(city)}" stroke-width="${(u * .7).toFixed(2)}" stroke-dasharray="${(u * .1).toFixed(2)} ${(u * 1.7).toFixed(2)}"/><circle class="guess" ${xy(guess)} r="${(u * 1.7).toFixed(2)}" stroke-width="${(u * .6).toFixed(2)}"/>` : '').join('')}
 ${marks.map(({ r, city }, i) => `<g style="--c:var(--b${band(r.p)})"><circle class="city" ${xy(city)} r="${(u * 3.7).toFixed(2)}" stroke-width="${(u * .8).toFixed(2)}"/><text ${xy(city, 'x', 'y')} dy=".36em" font-size="${(u * 5).toFixed(2)}">${i + 1}</text></g>`).join('')}</svg>`;
 }
-
-/* ilustração da tela inicial */
-export function heroMap() {
-  const stops = [[-60, -3.1], [-49.5, -8.5], [-40.6, -9.4], [-47.9, -15.8], [-51.5, -23.2]];
-  const box = frame(null, []);
-  return `<svg viewBox="${box.map(v => v.toFixed(1)).join(' ')}" aria-hidden="true"><path class="land" d="${outline(null)}" stroke-width="1.4"/>
-<path class="route" d="M${stops.map(([a, b]) => `${X(a).toFixed(1)} ${Y(b).toFixed(1)}`).join('L')}"/>
-${stops.map(([a, b], i) => i < 4 ? `<circle class="stop" cx="${X(a).toFixed(1)}" cy="${Y(b).toFixed(1)}" r="9"/>` : `<g transform="translate(${X(a).toFixed(1)} ${Y(b).toFixed(1)}) scale(3)"><use href="#mark-pin" x="-15" y="-41.5" width="30" height="41.5"/></g>`).join('')}</svg>`;
-}
