@@ -398,10 +398,8 @@ function start(mode,o={}){
  if(mode==='uf'){uf=ufOfDay(day);q=pickUF(uf,day);const bx=ufBox(uf);b=[[bx[0][0]-.3,bx[0][1]-.3],[bx[1][0]+.3,bx[1][1]+.3]];k=Math.max(100,km([bx[0][1],bx[0][0]],[bx[1][1],bx[1][0]])/3.5)}
  else if(mode==='amigo')q=o.q;else if(mode==='livre'){S={q:[]};q=[pickOne()]}else q=pick(mode);
  const ns={mode,day,q,i:0,res:[],phase:'guess',g:null,k,b,uf,who:o.who,code:o.code};
- const key=skey(ns);if(key&&mode!=='livre'){const d=store.get(key);if(d&&(mode==='amigo'||d.day===day)&&whole(d)){S=d;closeAll();render();showEnd();return}}
+ const key=skey(ns);if(key&&mode!=='livre'){const d=store.get(key);if(d&&(mode==='amigo'||d.day===day)&&d.phase==='end'){S=d;closeAll();render();showEnd();return}}
  S=ns;closeAll();layer.clearLayers();fitBR();prefetch(0);render();hintOnce()}
-/* partida terminada e íntegra (até 22/12/2026, municípios sem contorno gravavam resultados quebrados: essas podem ser refeitas) */
-const whole=d=>!!d&&d.phase==='end'&&d.res.every(r=>r.np&&r.d!=null);
 function prefetch(i){const c=C[S.q[i]];if(c)loadUF(c[1]).catch(()=>{})}
 function setGuess(ll){if(!S||S.phase!=='guess')return;const first=!S.g;S.g=[ll.lat,ll.lng];
  if(guessM)guessM.setLatLng(S.g);else{guessM=L.marker(S.g,{icon:icon('#ff7a59','#fff',true),draggable:true,keyboard:false,autoPan:true}).addTo(map);guessM.on('dragend',e=>{const p=e.target.getLatLng();S.g=[p.lat,p.lng];snap()})}
@@ -478,7 +476,7 @@ function shareText(){const link=S.mode==='amigo'?SITE+'#desafio-'+S.code:SITE;
  const head=S.mode==='uf'?`RUMO - ${UFN[S.uf]}`:S.mode==='amigo'?`RUMO - Desafio de ${S.who}`:'RUMO - Brasil 🇧🇷';
  return `${head}\nDesafio ${shortDate(S.day)}\n${S.res.map(r=>r.p+emo(r.p)).join(' ')}\nScore: ${total()}\n${link}`}
 /* lista de modos: menu lateral e fim de partida */
-function drawModes(el,cur,all){const day=today(),d=store.get('cade-dia3'),u=store.get('rumos-uf'),pl=x=>whole(x)&&x.day===day;
+function drawModes(el,cur,all){const day=today(),d=store.get('cade-dia3'),u=store.get('rumos-uf'),pl=x=>x&&x.day===day&&x.phase==='end';
  const L=[['dia','Desafio diário - Brasil',pl(d)?`Feito hoje: ${total(d)} pontos`:'As mesmas 5 cidades para todo mundo'],
   ['uf','Desafio diário - Estado',pl(u)?`Feito hoje (${UFN[u.uf]}): ${total(u)} pontos`:'Um estado sorteado por dia. Clique para descobrir'],
   ['make','Desafiar amigos','Escolha 5 cidades e mande o link'],
@@ -492,7 +490,7 @@ $('menuBtn').onclick=openDrawer;$('drawerBack').onclick=closeDrawer;$('dHelp').o
 function closeAll(){for(const id of['start','end','loading','make','invite'])$(id).hidden=true}
 function showStart(){document.body.classList.add('idle');closeAll();S=null;clearGuess();layer&&layer.clearLayers();document.body.classList.remove('treino');
  if(location.hash.startsWith('#desafio-'))history.replaceState(null,'',location.pathname+location.search);
- const d=store.get('cade-dia3'),played=whole(d)&&d.day===today();
+ const d=store.get('cade-dia3'),played=d&&d.day===today()&&d.phase==='end';
  $('bDia').firstChild.textContent=played?'Ver resultado de hoje':'Iniciar';
  $('bDiaSub').textContent=played?`Você fez ${total(d)} pontos. Novas cidades à meia-noite.`:'Desafio diário - Brasil: as mesmas 5 cidades para todo mundo';
  $('start').hidden=false;$('bDia').focus({preventScroll:true})}
@@ -532,7 +530,7 @@ $('mkRank').onclick=()=>{$('mkRk').hidden=false;rankList($('mkRk'),mk.code,null,
 function readInvite(){const m=/^#desafio-([a-z0-9]{1,20})-(\d{8})((?:-[a-z0-9]{3,6}){5})$/.exec(location.hash);if(!m)return null;
  const ids=m[3].slice(1).split('-').map(x=>parseInt(x,36)),idx=new Map(C.map((c,i)=>[c[5],i])),q=ids.map(x=>idx.get(x));
  if(q.some(x=>x==null)||new Set(q).size<5)return null;const d=m[2];return{who:cap1(m[1]),q,code:m[1]+'-'+d+m[3],day:`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`}}
-function showInvite(v){closeAll();document.body.classList.add('idle');const sv=store.get('rumos-ch-'+v.code),d=whole(sv)?sv:null,old=v.day!==today();
+function showInvite(v){closeAll();document.body.classList.add('idle');const d=store.get('rumos-ch-'+v.code),old=v.day!==today();
  $('invT').textContent=old?`Desafio de ${v.who} encerrado`:`${v.who} te desafiou!`;
  $('invP').textContent=old?`Esse desafio valia só em ${longDate(v.day)}. Veja como ficou o ranking.`:d?`Você já jogou e fez ${total(d)} pontos.`:`Ache as 5 cidades que ${v.who} escolheu. Vale até meia-noite. As últimas valem mais pontos.`;
  $('invGo').hidden=old&&!d;$('invGo').textContent=d?'Ver meu resultado':'Aceitar desafio';$('invGo').onclick=()=>start('amigo',v);
@@ -590,6 +588,8 @@ function resetLocal(){try{Object.keys(localStorage).filter(k=>/^(cade|rumos)-/.t
 addEventListener('hashchange',()=>{if(location.hash==='#reset'&&C.length)resetLocal()});
 /* virada do dia: novas cidades à meia-noite */
 let curDay=today();
+/* até 22/12/2026, municípios sem contorno gravavam resultados quebrados: apaga esses para a partida poder ser refeita */
+try{for(const k of Object.keys(localStorage))if(/^(cade-dia3|rumos-uf|rumos-ch-.*)$/.test(k)&&store.get(k)?.res?.some(r=>!r.np))localStorage.removeItem(k)}catch(e){}
 function dayCheck(){if(today()===curDay||!C.length)return;curDay=today();
  if(S&&(S.mode==='dia'||S.mode==='uf')&&S.phase!=='end'){toast('Virou o dia: as cidades mudaram');showStart();return}
  if(!$('start').hidden)showStart();else if(!$('invite').hidden){const v=readInvite();if(v)showInvite(v)}}
