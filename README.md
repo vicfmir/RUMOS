@@ -46,4 +46,4 @@ A prévia dentro do Claude, `localhost` e navegadores com Global Privacy Control
 
 ## Licenças de terceiros
 
-Leaflet (BSD-2), fontes Baloo 2 e Nunito (OFL, em `fonts/OFL.txt`) e ícones Phosphor (MIT, em `icons/phosphor-LICENSE.txt`) vão junto do site.
+Leaflet (BSD-2), fonte Archivo (OFL, em `fonts/OFL.txt`) e ícones Phosphor (MIT, em `icons/phosphor-LICENSE.txt`) vão junto do site.

@@ -2,7 +2,7 @@
 import { SITE, RANK, UF_NAMES } from './config.js';
 import { cities, byCode, cityAt, loadCities, loadState, shapeOf, stateAt } from './data.js';
 import { contains, distance, nearest } from './geo.js';
-import { heroMap, resultMap, scoreBar } from './graphics.js';
+import { friendsArt, resultMap, scoreBar, stateArt, trainingArt } from './graphics.js';
 import * as view from './map.js';
 import { phrase } from './phrases.js';
 import { postScore, showRanking, track } from './ranking.js';
@@ -13,7 +13,7 @@ import {
 import { $, countUp, esc, fmtKm, icon, longDate, num, plain, shortDate, store, today } from './util.js';
 
 /* As chaves e os campos salvos vêm das versões anteriores: mudar qualquer um apaga o progresso de quem já joga. */
-const KEYS = { dia: 'cade-dia3', uf: 'rumos-uf', best: 'cade-best', hint: 'cade-hint', name: 'rumos-name', made: 'rumos-made', draft: 'rumos-mk' };
+const KEYS = { dia: 'cade-dia3', uf: 'rumos-uf', best: 'cade-best', hint: 'cade-hint', drag: 'rumos-drag', name: 'rumos-name', made: 'rumos-made', draft: 'rumos-mk' };
 const saveKey = g => g.mode === 'amigo' ? 'rumos-ch-' + g.code : KEYS[g.mode];
 
 /* Partida: mode, day, q (cidades), i (rodada), res (resultados), phase, g (palpite [lat, lon]),
@@ -68,11 +68,14 @@ function setGuess({ lat, lng }) {
   S.g = [lat, lng];
   $('toast').classList.remove('on');
   view.placeGuess(S.g, p => { S.g = [p.lat, p.lng]; snapshot(); });
-  if (first) renderSheet(); else snapshot();
+  if (!first) { snapshot(); return; }
+  renderSheet();
+  if (!store.get(KEYS.drag)) { store.set(KEYS.drag, 1); toast('Arraste o pino para ajustar'); }
 }
 
 async function confirmGuess() {
   const game = S, go = $('go'), ci = S.q[S.i], city = cities[ci], at = S.g, point = [at[1], at[0]];
+  $('toast').classList.remove('on');
   go.disabled = true; go.dataset.busy = 1; go.textContent = 'Calculando…';
   try {
     await loadState(city.uf).catch(() => {});
@@ -108,108 +111,138 @@ function next() {
   render(); showEnd();
 }
 
-/* ---------- cartão da pergunta e painel ---------- */
-const levelIcon = t => `<span class="lvl" aria-hidden="true">${[1, 2, 3].map(n => `<i class="${n <= t ? 'on' : ''}"></i>`).join('')}</span>`;
-
+/* ---------- placa da pergunta e passagem do resultado ---------- */
 function render(fresh) {
-  const training = isTraining(), end = S.phase === 'end', i = S.i, c = cities[S.q[i]], t = tierOf(i);
+  const training = isTraining(), end = S.phase === 'end', i = S.i, c = cities[S.q[i]];
+  stopTrip();
   document.body.classList.remove('idle');
   document.body.classList.toggle('treino', training);
-  $('score').innerHTML = `${total()}<small> / 1000</small>`;
-  $('prog').innerHTML = scoreBar(S.res, S.phase === 'guess' ? i : -1);
-  $('round').textContent = end ? 'Partida concluída' : training ? `Treino · cidade ${i + 1}`
-    : `Cidade ${i + 1} de 5` + (S.mode === 'uf' ? ` · ${UF_NAMES[S.uf]}` : '');
-  $('tier').innerHTML = levelIcon(t) + TIER_NAMES[t] + (training ? '' : ` <b>×${MULT[i]}</b>`);
-  $('city').textContent = end ? modeName(S) : c.name;
+  showScore(fresh ? S.res.slice(0, -1) : S.res);
+  $('round').textContent = end ? 'Partida concluída' : training ? `Treino, cidade ${i + 1}`
+    : `Cidade ${i + 1} de 5` + (S.mode === 'uf' ? `, ${UF_NAMES[S.uf]}` : '');
+  $('tier').textContent = TIER_NAMES[tierOf(i)] + (training ? '' : ` ×${MULT[i]}`);
+  $('city').textContent = end ? `${total()} pontos` : c.name;
   $('uf').textContent = c.uf;
   $('uf').hidden = $('tier').hidden = end;
   $('popl').hidden = S.phase !== 'shown' || !c.pop;
-  $('popl').innerHTML = `${icon('users')}${num(c.pop)} habitantes`;
+  $('popl').textContent = `${num(c.pop)} habitantes`;
   renderSheet(fresh);
   if (S.phase === 'guess') view.clearResults();
-  else if (S.phase === 'shown') view.drawResults([S.res[i]], { fit: fresh });
+  else if (S.phase === 'shown') showTrip(S.res[i], fresh);
   else drawSummary(false);
+}
+function showScore(results) {
+  $('score').innerHTML = `${total({ res: results })}<small> / 1000</small>`;
+  $('prog').innerHTML = scoreBar(results, S.phase === 'guess' ? S.i : -1);
 }
 const drawSummary = fit => view.drawResults(S.res, { fit, summary: true });
 
 function renderSheet(fresh) {
-  const go = $('go'), say = $('say'), sheet = $('scard');
-  sheet.className = 'scard ' + S.phase;
-  if (S.phase === 'guess') {
-    go.textContent = 'Confirmar'; go.disabled = !S.g;
-    say.innerHTML = S.g ? '<strong>Boa escolha?</strong>Arraste o pino para ajustar ou confirme.'
-      : '<strong>Onde fica?</strong>Toque no mapa para marcar.';
-  } else if (S.phase === 'shown') renderResult(fresh);
-  else {
-    go.textContent = 'Ver resumo'; go.disabled = false;
-    say.innerHTML = `<strong>${total()} pontos</strong>Pinos claros são as cidades. Os coral são seus palpites.`;
-  }
+  const go = $('go'), guess = S.phase === 'guess';
+  $('ticket').hidden = S.phase !== 'shown';
+  $('mCopy').hidden = S.phase !== 'end';
+  go.classList.toggle('second', S.phase === 'end');
+  if (S.phase === 'end') resetCopy($('mCopy'));
+  go.disabled = guess && !S.g;
+  go.textContent = guess ? (S.g ? 'Confirmar palpite' : 'Toque no mapa para marcar')
+    : S.phase === 'end' ? 'Ver resumo' : isTraining() || S.i < 4 ? 'Próxima cidade' : 'Ver resultado';
+  if (S.phase === 'shown') renderTicket(fresh);
   snapshot();
 }
 
-function renderResult(fresh) {
-  const r = S.res[S.i], training = isTraining(), go = $('go');
-  go.textContent = training || S.i < 4 ? 'Próxima cidade' : 'Ver resultado'; go.disabled = false;
-  const where = r.d <= 0 ? 'Dentro do município' : `${fmtKm(r.d)} da divisa`;
-  const marked = r.d <= 0 || r.w == null || r.w === -2 ? '' : r.w === -1 ? 'Você marcou fora do Brasil'
-    : `Você marcou em ${cities[r.w].name} (${cities[r.w].uf})`;
-  const fun = phrase(r.d, r.c * 31 + S.i);
-  $('say').innerHTML = `<div class="res${fresh ? ' pop' : ''}" style="--p:${r.p};--c:var(--b${band(r.p)})">
-<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" pathLength="100"/><circle class="val" cx="32" cy="32" r="27" pathLength="100"/><text x="32" y="33" dy=".34em">${r.p}%</text></svg>
-<div class="head"><strong>${verdict(r.p)}</strong>${training ? '' : `<span class="gain tnum">+<span id="gain">${fresh ? 0 : r.pts}</span> ${r.pts === 1 ? 'ponto' : 'pontos'}</span>`}${r.bo ? `<span class="bonus">${icon('medal')}+${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</span>` : ''}</div>
-<ul class="facts"><li>${icon('ruler')}${esc(where)}</li>${marked ? `<li>${icon('map-pin')}${esc(marked)}</li>` : ''}</ul>
-<p class="fun">${esc(fun)}</p></div>`;
-  if (fresh && !training) countUp($('gain'), r.pts, 600);
-  if (fresh) $('live').textContent = `${verdict(r.p)} ${r.p} por cento${training ? '' : `, ${r.pts} pontos`}. ${where}. ${marked ? marked + '. ' : ''}${fun}`;
+const place = (name, uf) => `<b>${esc(name)}</b>${uf ? ` <i>${uf}</i>` : ''}`;
+function renderTicket(fresh) {
+  const r = S.res[S.i], c = cities[r.c], training = isTraining(), hit = r.d <= 0;
+  const from = r.w >= 0 ? place(cities[r.w].name, cities[r.w].uf) : place(r.w === -1 ? 'Fora do Brasil' : 'Seu palpite');
+  const fun = phrase(r.d, r.c * 31 + S.i), points = r.pts === 1 ? 'ponto' : 'pontos';
+  $('ticket').className = 'ticket' + (fresh ? ' entering' : ' landed');
+  $('ticket').innerHTML = `${hit ? '' : `<dl class="trip"><div><dt>Você marcou</dt><dd>${from}</dd></div><div class="leg"><span class="tnum" id="tripKm">${fmtKm(r.d)}</span><i></i></div><div><dt>Era aqui</dt><dd>${place(c.name, c.uf)}</dd></div></dl>`}
+<div class="tk-main"><div><strong>${verdict(r.p)}</strong>${r.bo ? `<span class="bonus">Bônus de ${r.bo.v}%: ${BONUS_NAMES[r.bo.n]}</span>` : ''}</div>
+<p class="stamp tnum" style="--c:var(--b${band(r.p)})">${training ? `<b>${r.p}%</b>` : `<b>+${r.pts}</b><span>${points}</span>`}</p></div>
+<p class="fun">${esc(fun)}</p>${training ? '' : `<p class="calc tnum">${r.p}% de ${100 * MULT[S.i]} pontos</p>`}`;
+  if (!fresh) return;
+  const where = hit ? 'Dentro do município' : `${fmtKm(r.d)} da divisa. ${r.w >= 0 ? `Você marcou em ${cities[r.w].name}` : r.w === -1 ? 'Você marcou fora do Brasil' : ''}`;
+  $('live').textContent = `${verdict(r.p)} ${r.p} por cento${training ? '' : `, ${r.pts} ${points}`}. ${where}. ${fun}`;
+}
+
+/* O tracejado sai do palpite e vai até a cidade. A passagem acompanha: o mesmo trecho se desenha,
+   os quilômetros contam junto e o carimbo com os pontos cai na chegada. O botão já funciona desde o começo. */
+let stopTrip = () => {};
+function showTrip(r, fresh) {
+  const ticket = $('ticket'), km = $('tripKm');
+  const stop = view.drawResults([r], {
+    fit: fresh, travel: fresh,
+    onTravel(k) {
+      ticket.style.setProperty('--k', k);
+      if (km) km.textContent = `${num(Math.round(r.d * k))} km`;
+    },
+    onArrive() {
+      ticket.style.setProperty('--k', 1);
+      if (km) km.textContent = fmtKm(r.d);
+      ticket.classList.replace('entering', 'landed');
+      showScore(S.res);
+    },
+  });
+  stopTrip = () => { stop(); stopTrip = () => {}; };
 }
 
 /* ---------- fim da partida ---------- */
 function showEnd() {
-  const t = total(), text = shareText();
+  const t = total();
   $('endTitle').textContent = rankTitle(t);
   $('endSub').textContent = `${modeName(S)} · ${longDate(S.day)}`;
   $('endBar').innerHTML = scoreBar(S.res);
   $('endMap').innerHTML = resultMap(S);
-  $('wa').href = whatsapp(text);
-  $('xx').href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
   $('rows').innerHTML = S.res.map((r, i) => {
     const c = cities[r.c];
     const miss = r.d <= 0 ? 'dentro do município' : fmtKm(r.d) + (r.w >= 0 ? ` · marcou em ${cities[r.w].name}` : r.w === -1 ? ' · marcou fora do Brasil' : '');
-    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : ''}</div><em class="tnum">${r.pts}<small>/ ${100 * MULT[i]}</small></em></li>`;
+    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><span class="km tnum">${r.d <= 0 ? 'na mosca' : fmtKm(r.d)}</span><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : ''}</div><em class="tnum">${r.pts}<small>/ ${100 * MULT[i]}</small></em></li>`;
   }).join('');
   drawRankEntry();
-  $('moreModes').innerHTML = modeList(S.mode);
-  resetCopy();
+  $('moreModes').innerHTML = modeTiles(S.mode);
+  prepareShare(S, $('copy'), $('wa'), $('xx'), $('copied'));
   openScreen('end');
   countUp($('endTotal'), t, 900);
 }
 
 const whatsapp = text => 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);   // o wa.me estraga os emojis no Android
-function shareText() {
-  const head = S.mode === 'uf' ? UF_NAMES[S.uf] : S.mode === 'amigo' ? `Desafio de ${S.who}` : 'Brasil 🇧🇷';
-  return [`RUMO - ${head}`, `Desafio ${shortDate(S.day)}`, S.res.map(r => r.p + emoji(r.p)).join(' '), `Score: ${total()}`,
-    S.mode === 'amigo' ? `${SITE}#desafio-${S.code}` : SITE].join('\n');
+function shareText(g) {
+  const head = g.mode === 'uf' ? UF_NAMES[g.uf] : g.mode === 'amigo' ? `Desafio de ${g.who}` : 'Brasil 🇧🇷';
+  return [`RUMO - ${head}`, `Desafio ${shortDate(g.day)}`, g.res.map(r => r.p + emoji(r.p)).join(' '), `Score: ${total(g)}`,
+    g.mode === 'amigo' ? `${SITE}#desafio-${g.code}` : SITE].join('\n');
 }
 async function copyTo(button, text, done) {
   try { await navigator.clipboard.writeText(text); } catch { return false; }
   button.innerHTML = icon('check') + done;
   return true;
 }
-const resetCopy = () => { $('copy').innerHTML = icon('copy') + 'Copiar resultado'; $('copied').textContent = ''; };
-$('copy').onclick = async () => {
-  const text = shareText();
-  event('compartilhar', { info: 'copiar' });
-  $('copied').textContent = await copyTo($('copy'), text, 'Copiado') ? 'Agora é só colar.' : 'Não deu para copiar. Selecione o texto: ' + text;
-};
-$('wa').addEventListener('click', () => event('compartilhar', { info: 'whatsapp' }));
-$('xx').addEventListener('click', () => event('compartilhar', { info: 'x' }));
+const resetCopy = button => { button.innerHTML = icon('copy') + 'Copiar resultado'; };
+/* o mesmo compartilhar aparece no resumo, no mapa depois do resumo e no início de quem já jogou hoje */
+let doneToday = null;
+function prepareShare(game, copy, wa, x, message) {
+  const text = shareText(game);
+  resetCopy(copy); message.textContent = '';
+  wa.href = whatsapp(text);
+  x.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
+}
+async function copyResult(game, button, tell) {
+  const text = shareText(game);
+  track('compartilhar', { mode: game.mode, info: 'copiar' });
+  tell(await copyTo(button, text, 'Copiado') ? 'Agora é só colar.' : 'Não deu para copiar. Selecione o texto: ' + text);
+}
+$('copy').onclick = () => copyResult(S, $('copy'), t => { $('copied').textContent = t; });
+$('dCopy').onclick = () => copyResult(doneToday, $('dCopy'), t => { $('dCopied').textContent = t; });
+$('mCopy').onclick = () => copyResult(S, $('mCopy'), toast);
+for (const [id, info] of [['wa', 'whatsapp'], ['xx', 'x'], ['dWa', 'whatsapp'], ['dXx', 'x']]) {
+  $(id).addEventListener('click', () => track('compartilhar', { mode: (S || doneToday).mode, info }));
+}
 
 function drawRankEntry() {
   const el = $('rk');
-  el.hidden = S.mode !== 'amigo';
+  el.hidden = S.mode !== 'amigo' || !RANK.url;
   if (el.hidden) return;
   const game = S, me = store.get('rumos-rk-' + S.code), title = 'Ranking de hoje';
-  if (me || !RANK.url || S.day !== today()) { showRanking(el, { code: S.code, me, title }); return; }
+  if (me || S.day !== today()) { showRanking(el, { code: S.code, me, title }); return; }
   el.innerHTML = `<h3>Entre no ranking</h3><p>Coloque seu nome para aparecer no ranking de hoje do desafio de ${esc(S.who)}.</p>
 <form><input maxlength="20" autocomplete="nickname" aria-label="Seu nome" placeholder="Seu nome" required><button>Entrar</button></form>`;
   const form = el.querySelector('form'), input = form.elements[0], button = form.elements[1];
@@ -232,16 +265,27 @@ function drawRankEntry() {
 }
 
 /* ---------- modos e menu ---------- */
-function modeList(current, all) {
+function modeList(current) {
   const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf);
   const done = g => `Feito hoje: ${total(g)} pontos`;
   return [
-    ['dia', 'calendar-dots', 'Desafio diário - Brasil', dia ? done(dia) : 'As mesmas 5 cidades para todo mundo', dia],
-    ['uf', 'map-trifold', 'Desafio diário - Estado', uf ? `${UF_NAMES[uf.uf]}. ${done(uf)}` : 'Um estado por dia. Clique para descobrir', uf],
-    ['make', 'users-three', 'Desafiar amigos', 'Escolha 5 cidades e mande o link'],
-    ['livre', 'target', 'Treino', 'Todas as dificuldades, sem placar final'],
-  ].filter(([id]) => all || id !== current).map(([id, ic, name, sub, ok]) =>
-    `<button data-go="${id}" class="mode${id === current ? ' cur' : ''}"${id === current ? ' aria-current="true"' : ''}>${icon(ic)}<span><b>${name}</b><small>${esc(sub)}</small></span>${ok ? icon('check', 'ok') : ''}</button>`).join('');
+    ['dia', 'Desafio diário - Brasil', dia ? done(dia) : 'As mesmas 5 cidades para todo mundo', dia],
+    ['uf', 'Desafio diário - Estado', uf ? `${UF_NAMES[uf.uf]}. ${done(uf)}` : 'Um estado por dia. Clique para descobrir', uf],
+    ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e mande o link'],
+    ['livre', 'Treino', 'Todas as dificuldades, sem placar final'],
+  ].map(([id, name, sub, ok]) =>
+    `<button data-go="${id}" class="mode${id === current ? ' cur' : ''}"${id === current ? ' aria-current="true"' : ''}><b>${name}</b>${ok ? icon('check') : ''}<small>${esc(sub)}</small></button>`).join('');
+}
+/* atalhos com desenho para os outros modos, no início e no fim da partida */
+function modeTiles(current) {
+  const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf);
+  return [
+    ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e veja quem acerta mais', friendsArt],
+    ['dia', 'Desafio diário\u00a0- Brasil', dia ? `Você fez ${total(dia)}` : 'As 5 cidades de hoje', () => stateArt(null)],
+    ['uf', 'Desafio diário\u00a0- Estado', uf ? `${UF_NAMES[uf.uf]}: ${total(uf)} pontos` : 'Qual será o de hoje?', () => uf ? stateArt(uf.uf) : stateArt(null, '?')],
+    ['livre', 'Treino', 'Jogue quantas quiser', trainingArt],
+  ].filter(([id]) => id !== current).map(([id, name, sub, art]) =>
+    `<button data-go="${id}" class="tile${id === 'make' ? ' full' : ''}">${art()}<span><b>${name}</b><small>${esc(sub)}</small></span></button>`).join('');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
@@ -252,7 +296,7 @@ document.addEventListener('click', e => {
 let opener = null;
 function openDrawer(e) {
   opener = e?.currentTarget;
-  $('drawerList').innerHTML = modeList(S?.mode, true);
+  $('drawerList').innerHTML = modeList(S?.mode);
   $('drawer').hidden = false; $('menuBtn').setAttribute('aria-expanded', 'true');
   syncInert(); $('drawerNav').focus();
 }
@@ -261,9 +305,9 @@ function closeDrawer() {
   $('drawer').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false');
   syncInert(); opener?.focus({ preventScroll: true });
 }
-$('menuBtn').onclick = $('bMore').onclick = openDrawer;
+$('menuBtn').onclick = openDrawer;
 $('drawerBack').onclick = $('drawerClose').onclick = closeDrawer;
-$('dHelp').onclick = () => { closeDrawer(); showStart(); };
+$('dHelp').onclick = () => { closeDrawer(); showStart(); $('rules').open = true; };
 
 /* ---------- telas sobre o mapa ---------- */
 const SCREENS = ['start', 'end', 'loading', 'make', 'invite'];
@@ -287,12 +331,18 @@ function leaveGame() {
 }
 function showStart() {
   leaveGame();
-  S = null; view.clearGuess(); view.clearResults();
+  stopTrip(); S = null; view.clearGuess(); view.clearResults();
   if (location.hash.startsWith('#desafio-')) history.replaceState(null, '', location.pathname + location.search);
-  const done = finishedToday(KEYS.dia);
-  $('bDia').innerHTML = done ? 'Ver resultado de hoje' : icon('play') + 'Iniciar';
-  $('bDiaSub').textContent = done ? `Você fez ${total(done)} pontos. Novas cidades à meia-noite.` : 'Desafio diário - Brasil: as mesmas 5 cidades para todo mundo';
+  const done = doneToday = finishedToday(KEYS.dia);
+  $('dShare').hidden = !done; $('bDia').classList.toggle('second', !!done);
+  if (done) prepareShare(done, $('dCopy'), $('dWa'), $('dXx'), $('dCopied'));
+  $('lead').textContent = done ? `Hoje você fez ${total(done)} pontos.` : `Ache no mapa as 5 cidades de hoje, ${longDate(today()).replaceAll(' ', '\u00a0')}.`;
+  $('bDia').textContent = done ? 'Ver resultado de hoje' : 'Iniciar';
+  $('bDiaSub').textContent = done ? 'Novas cidades à meia-noite.' : 'Desafio diário - Brasil: igual para todo mundo';
+  $('rules').open = false;
+  $('startModes').innerHTML = modeTiles('dia');
   openScreen('start');
+  view.frameHome(null, { beside: $('start').querySelector('.card') });
 }
 let toastTimer;
 function toast(text) {
@@ -311,11 +361,15 @@ $('go').onclick = () => {
   else if (S.phase === 'end') showEnd();
   else if (S.g) confirmGuess();
 };
-$('recenter').onclick = () => { if (S && S.phase !== 'guess') view.drawResults(S.phase === 'end' ? S.res : [S.res[S.i]], { fit: true, summary: S.phase === 'end' }); else view.frameHome(S?.b); };
+$('recenter').onclick = () => {
+  if (!S || S.phase === 'guess') view.frameHome(S?.b);
+  else if (S.phase === 'end') drawSummary(true);
+  else { stopTrip(); view.drawResults([S.res[S.i]], { fit: true }); }
+};
 $('bDia').onclick = () => start('dia');
 for (const b of document.querySelectorAll('[data-home]')) b.onclick = showStart;
 const lookAtMap = () => { $('end').hidden = true; syncInert(); drawSummary(true); };
-$('look').onclick = $('endClose').onclick = lookAtMap;
+$('endClose').onclick = lookAtMap;
 $('end').addEventListener('click', e => { if (e.target.id === 'end') lookAtMap(); });
 
 /* ---------- desafio entre amigos ----------
@@ -325,7 +379,7 @@ const madeToday = () => { const m = store.get(KEYS.made); return m?.day === toda
 const slug = t => plain(t).replace(/[^a-z0-9]/g, '').slice(0, 20) || 'amigo';
 
 function openMake() {
-  leaveGame();
+  leaveGame(); stopTrip();
   openScreen('make');
   if (madeToday()) { showMade(madeToday()); return; }
   draft = store.get(KEYS.draft) || [];
@@ -469,7 +523,6 @@ async function boot(saved) {
     return;
   }
   view.createMap(setGuess);
-  $('hero').innerHTML = heroMap();
   dropBroken();
   const from = /^#desafio-/.test(location.hash) ? 'convite' : referrer();
   if (location.hash === '#reset') resetLocal();
