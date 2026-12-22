@@ -76,6 +76,7 @@ export function drawResults(list, { fit, summary }) {
   if (!fit || !seen.length) return;
   const bounds = seen.reduce((a, b) => a.extend(b), L.latLngBounds(seen[0].getSouthWest(), seen[0].getNorthEast()));
   const pad = padding(64);
-  pad.paddingBottomRight[0] += 24; pad.paddingTopLeft[1] += 40; pad.paddingBottomRight[1] += 24;
+  pad.paddingTopLeft[0] += 20; pad.paddingBottomRight[0] += 24;   // nomes embaixo dos pinos e botões à direita
+  pad.paddingTopLeft[1] += 40; pad.paddingBottomRight[1] += 24;
   map.flyToBounds(bounds, { ...pad, maxZoom: IN_CLAUDE ? 10 : 13, duration: reduceMotion ? 0 : .8 });
 }
