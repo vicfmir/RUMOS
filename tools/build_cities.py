@@ -1,7 +1,18 @@
-import json, csv, math, sys, os
-UF={11:'RO',12:'AC',13:'AM',14:'RR',15:'PA',16:'AP',17:'TO',21:'MA',22:'PI',23:'CE',24:'RN',25:'PB',26:'PE',27:'AL',28:'SE',29:'BA',31:'MG',32:'ES',33:'RJ',35:'SP',41:'PR',42:'SC',43:'RS',50:'MS',51:'MT',52:'GO',53:'DF'}
-rows=list(csv.DictReader(open('/tmp/dl/mun.csv',encoding='utf-8')))
-prow={r['municipio']:r for r in csv.DictReader(open('/tmp/dl3/pop.csv',encoding='utf-8'))}
+"""Gera data.json (cidades com nível de dificuldade e contorno dos estados).
+
+Uso: python3 tools/build_cities.py PASTA_DAS_FONTES data.json
+A pasta precisa ter mun.csv (kelvins/municipios-brasileiros), pop.csv (mapaslivres/municipios-br)
+e uf.json (click_that_hood). As cidades turísticas ficam em tools/cities.txt.
+"""
+import csv, json, sys
+from pathlib import Path
+
+from build_shapes import UF, simplify
+from pack import pack_cities, pack_ring
+
+SRC, OUT = Path(sys.argv[1]), sys.argv[2]
+rows=list(csv.DictReader(open(SRC/'mun.csv',encoding='utf-8')))
+prow={r['municipio']:r for r in csv.DictReader(open(SRC/'pop.csv',encoding='utf-8'))}
 pop={k:int(r['pop_21'] or 0) for k,r in prow.items()}
 # região metropolitana: mesma microrregião de uma capital ou de cidade com 500 mil+ e sede a até 80 km dela
 import math as _m
@@ -16,21 +27,12 @@ def metro(r):
     p=(float(r['latitude']),float(r['longitude']))
     return any(c!=r['codigo_ibge'] and _km(p,(la,lo))<=80 for la,lo,c in hs)
 famous=set()
-for line in open('/tmp/build/cities.txt',encoding='utf-8'):
+for line in open(Path(__file__).with_name('cities.txt'),encoding='utf-8'):
     line=line.strip()
     if line: famous.add(tuple(line.split('|')))
 names={(r['nome'],UF[int(r['codigo_uf'])]) for r in rows}
 print('MISSING',[f for f in famous if f not in names],file=sys.stderr)
 famous.add(("Sant'Ana do Livramento",'RS'))
-def dp(pts,eps):
-    if len(pts)<3: return pts
-    a,b=pts[0],pts[-1];dmax=0;i0=0
-    dx,dy=b[0]-a[0],b[1]-a[1];L=math.hypot(dx,dy)
-    for i in range(1,len(pts)-1):
-        p=pts[i];d=abs(dy*(p[0]-a[0])-dx*(p[1]-a[1]))/L if L else math.hypot(p[0]-a[0],p[1]-a[1])
-        if d>dmax:dmax=d;i0=i
-    if dmax>eps: return dp(pts[:i0+1],eps)[:-1]+dp(pts[i0:],eps)
-    return [a,b]
 out=[];cnt=[0,0,0,0]
 for r in rows:
     uf=UF[int(r['codigo_uf'])];p=pop.get(r['codigo_ibge'],0)
@@ -39,10 +41,9 @@ for r in rows:
     cnt[t]+=1
     out.append([r['nome'],uf,round(float(r['latitude']),4),round(float(r['longitude']),4),t,int(r['codigo_ibge']),p,1 if mt else 0])
 print('tiers',cnt,file=sys.stderr)
-# divisas municipais: tools/build_shapes.py
-# states outline
-g=json.load(open('/tmp/dl/uf.json'));st={'type':'FeatureCollection','features':[]}
+# contorno dos estados (as divisas municipais ficam em tools/build_shapes.py)
+g=json.load(open(SRC/'uf.json'));states={}
 for f in g['features']:
     geom=f['geometry'];polys=geom['coordinates'] if geom['type']=='MultiPolygon' else [geom['coordinates']]
-    st['features'].append({'type':'Feature','properties':{'uf':f['properties']['sigla']},'geometry':{'type':'MultiPolygon','coordinates':[[[[round(x,3),round(y,3)] for x,y in dp(p[0],0.01)]] for p in polys]}})
-json.dump({'c':out,'s':st},open('/home/user/maptap/data.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+    states[f['properties']['sigla']]=[pack_ring([v for pt in simplify(p[0],0.01) for v in pt]) for p in polys]
+json.dump(pack_cities(out,states),open(OUT,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))

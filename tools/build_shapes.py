@@ -8,6 +8,8 @@ anéis entram, e não só o primeiro (que muitas vezes é uma ilhota).
 import json, math, sys
 from pathlib import Path
 
+from pack import pack_ring
+
 UF = {11: 'RO', 12: 'AC', 13: 'AM', 14: 'RR', 15: 'PA', 16: 'AP', 17: 'TO', 21: 'MA', 22: 'PI',
       23: 'CE', 24: 'RN', 25: 'PB', 26: 'PE', 27: 'AL', 28: 'SE', 29: 'BA', 31: 'MG', 32: 'ES',
       33: 'RJ', 35: 'SP', 41: 'PR', 42: 'SC', 43: 'RS', 50: 'MS', 51: 'MT', 52: 'GO', 53: 'DF'}
@@ -39,7 +41,7 @@ def rings_of(geometry):
     kept = [s for s in (simplify(r, TOLERANCE) for r in source) if len(s) >= 4]
     if not kept:  # município só de ilhotas: guarda a maior sem simplificar
         kept = [max(source, key=len)]
-    return [[round(v, 3) for point in ring for v in point] for ring in kept]
+    return [pack_ring([v for point in ring for v in point]) for ring in kept]
 
 
 def main(src, out):
