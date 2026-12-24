@@ -8,7 +8,7 @@ import * as view from './map.js';
 import { phrase } from './phrases.js';
 import { postScore, showRanking, track } from './ranking.js';
 import {
-  BONUS_NAMES, BRAZIL_SCALE, MULT, TIERS, TIER_NAMES, band, bonus, drawBrazil, drawOne, drawState,
+  BONUS_NAMES, MULT, TIERS, TIER_NAMES, band, bonus, brazilCurve, drawBrazil, drawOne, drawState,
   emoji, percent, rankTitle, stateFrame, ufOfDay, verdict,
 } from './rules.js';
 import { $, countUp, esc, fmtKm, icon, longDate, num, plain, shortDate, store, today } from './util.js';
@@ -18,7 +18,7 @@ const KEYS = { dia: 'cade-dia3', uf: 'rumos-uf', best: 'cade-best', hint: 'cade-
 const saveKey = g => g.mode === 'amigo' ? 'rumos-ch-' + g.code : KEYS[g.mode];
 
 /* Partida: mode, day, q (cidades), i (rodada), res (resultados), phase, g (palpite [lat, lon]),
-   k (escala de pontos), b (área do mapa), uf, who e code (desafio entre amigos).
+   curve (curva de pontos), b (área do mapa), uf, who e code (desafio entre amigos).
    Resultado: c (cidade), g, d (km até a divisa), np (ponto da divisa [lon, lat]), p (%), p0 (% sem bônus),
    bo (bônus), w (município marcado) e pts. */
 let S = null;
@@ -33,17 +33,20 @@ const modeName = g => ({
 /* um resultado do Brasil só vale se as cidades ainda forem as do dia (o dia pode ter sido sorteado de novo) */
 const isCurrent = g => g.day === today() && (g.mode !== 'dia' || String(g.q) === String(drawBrazil(cities, g.day)));
 const finishedToday = key => { const g = store.get(key); return g?.phase === 'end' && isCurrent(g) ? g : null; };
+/* partida de hoje que ficou pela metade: recarregar a página ou trocar de modo não perde os palpites */
+const underway = key => { const g = store.get(key); return g?.curve && g.phase !== 'end' && g.day === today() && isCurrent(g) ? g : null; };
+const keepGame = () => { if (!isTraining()) store.set(saveKey(S), S); };
 const event = (ev, extra) => track(ev, { mode: S?.mode, ...extra });
 const snapshot = () => window.claude?.hot?.snapshot?.(() => S);
 
 /* ---------- partida ---------- */
 function start(mode, invite = {}) {
   const day = today();
-  const g = { mode, day, q: [], i: 0, res: [], phase: 'guess', g: null, k: BRAZIL_SCALE, b: null, uf: null, who: invite.who, code: invite.code };
+  const g = { mode, day, q: [], i: 0, res: [], phase: 'guess', g: null, curve: brazilCurve(day), b: null, uf: null, who: invite.who, code: invite.code };
   if (mode === 'uf') {
     g.uf = ufOfDay(Object.keys(UF_NAMES), day);
     g.q = drawState(cities, g.uf, day);
-    ({ bounds: g.b, scale: g.k } = stateFrame(cities, g.uf));
+    ({ bounds: g.b, curve: g.curve } = stateFrame(cities, g.uf, day));
   } else if (mode === 'amigo') g.q = invite.q;
   else if (mode === 'livre') g.q = [drawOne(cities, [])];
   else g.q = drawBrazil(cities, day);
@@ -57,9 +60,19 @@ function start(mode, invite = {}) {
     loadShapes().then(() => { if (S === saved) drawSummary(false); });
     return;
   }
+  const paused = mode !== 'livre' && underway(saveKey(g));
+  if (paused) { resume(paused); return; }
   S = g;
   view.clearGuess();
   prefetch(); render(); view.frameHome(S.b); showHint(); event('inicio');
+}
+async function resume(game) {
+  S = game;
+  view.clearGuess();
+  await loadShapes();
+  if (S !== game) return;   // trocou de modo enquanto carregava
+  prefetch(); render();
+  if (S.phase === 'guess') view.frameHome(S.b); else view.drawResults([S.res[S.i]], { fit: true });
 }
 const loadShapes = () => Promise.allSettled([...new Set(S.q.map(i => cities[i].uf))].map(loadState));
 /* adianta a divisa da próxima cidade para o resultado sair na hora */
@@ -89,14 +102,14 @@ async function confirmGuess() {
     const guessUf = d > 0 ? stateAt(point) : city.uf;
     const w = d > 0 ? await cityAt(point, guessUf) : ci;
     if (S !== game) return;   // trocou de modo enquanto calculava
-    const p0 = percent(d, S.k);
+    const p0 = percent(d, S.curve);
     const bo = d > 0 ? bonus({ percent: p0, city, guess: point, guessUf, tier: tierOf(S.i), mode: S.mode }) : null;
     const p = p0 + (bo?.v || 0);
     S.res.push({ c: ci, g: at, d, np, p, p0, bo, w, pts: p * multOf(S.i) });
     S.phase = 'shown'; S.g = null;
     view.clearGuess();
     if (isTraining()) S.q.push(drawOne(cities, S.q));
-    prefetch();
+    prefetch(); keepGame();
   } finally { delete go.dataset.busy; }
   render(true);
 }
@@ -106,14 +119,14 @@ const keepDaily = g => store.set(KEYS.history, record(store.get(KEYS.history), {
 
 function next() {
   if (isTraining() || S.i < 4) {
-    S.i++; S.phase = 'guess';
+    S.i++; S.phase = 'guess'; keepGame();
     render(); view.frameHome(S.b);
     return;
   }
   S.phase = 'end';
-  store.set(saveKey(S), S);
+  keepGame();
   if (isDaily(S)) keepDaily(S);
-  event('fim', { score: total() });
+  event('fim', { score: total(), info: S.res.map(r => r.p).join(',') });   // % de cada cidade, para calibrar os pontos
   if (total() > (store.get(KEYS.best) || 0)) store.set(KEYS.best, total());
   render(); showEnd();
 }
@@ -284,22 +297,23 @@ function drawRankEntry() {
 /* ---------- modos e menu ---------- */
 function modeList(current) {
   const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf);
-  const done = g => `Feito hoje: ${total(g)} pontos`;
+  const done = g => `Feito hoje: ${total(g)} pontos`, half = { dia: underway(KEYS.dia), uf: underway(KEYS.uf) };
   return [
-    ['dia', 'Desafio diário - Brasil', dia ? done(dia) : 'As mesmas 5 cidades para todo mundo', dia],
-    ['uf', 'Desafio diário - Estado', uf ? `${UF_NAMES[uf.uf]}. ${done(uf)}` : 'Um estado por dia. Clique para descobrir', uf],
+    ['dia', 'Desafio diário - Brasil', dia ? done(dia) : half.dia ? stoppedAt(half.dia) : 'As mesmas 5 cidades para todo mundo', dia],
+    ['uf', 'Desafio diário - Estado', uf ? `${UF_NAMES[uf.uf]}. ${done(uf)}` : half.uf ? `${UF_NAMES[half.uf.uf]}. ${stoppedAt(half.uf)}` : 'Um estado por dia. Clique para descobrir', uf],
     madeToday() ? ['make', 'Seu desafio de hoje', 'Veja o ranking de quem já jogou'] : ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e mande o link'],
     ['livre', 'Treino', 'Todas as dificuldades, sem placar final'],
   ].map(([id, name, sub, ok]) =>
     `<button data-go="${id}" class="mode${id === current ? ' cur' : ''}"${id === current ? ' aria-current="true"' : ''}><b>${name}</b>${ok ? icon('check') : ''}<small>${esc(sub)}</small></button>`).join('');
 }
+const stoppedAt = g => g.res.length < 5 ? `Continue da cidade ${g.res.length + 1}\u00a0de\u00a05` : 'Falta só ver o resultado';
 /* atalhos com desenho para os outros modos, no início e no fim da partida */
 function modeTiles(current) {
-  const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf);
+  const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf), half = { dia: underway(KEYS.dia), uf: underway(KEYS.uf) };
   return [
     madeToday() ? ['make', 'Seu desafio de hoje', 'Veja o ranking de quem já jogou', friendsArt] : ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e veja quem acerta mais', friendsArt],
-    ['dia', 'Desafio diário\u00a0- Brasil', dia ? `Você fez ${total(dia)}` : 'As 5 cidades de hoje', () => stateArt(null)],
-    ['uf', 'Desafio diário\u00a0- Estado', uf ? `${UF_NAMES[uf.uf]}: ${total(uf)} pontos` : 'Qual será o de hoje?', () => uf ? stateArt(uf.uf) : stateArt(null, '?')],
+    ['dia', 'Desafio diário\u00a0- Brasil', dia ? `Você fez ${total(dia)}` : half.dia ? stoppedAt(half.dia) : 'As 5 cidades de hoje', () => stateArt(null)],
+    ['uf', 'Desafio diário\u00a0- Estado', uf ? `${UF_NAMES[uf.uf]}: ${total(uf)} pontos` : half.uf ? stoppedAt(half.uf) : 'Qual será o de hoje?', () => uf || half.uf ? stateArt((uf || half.uf).uf) : stateArt(null, '?')],
     ['livre', 'Treino', 'Jogue quantas quiser', trainingArt],
   ].filter(([id]) => id !== current).map(([id, name, sub, art]) =>
     `<button data-go="${id}" class="tile${id === 'make' ? ' full' : ''}">${art()}<span><b>${name}</b><small>${esc(sub)}</small></span></button>`).join('');
@@ -350,11 +364,11 @@ function showStart() {
   leaveGame();
   stopTrip(); S = null; view.clearGuess(); view.clearResults();
   if (location.hash.startsWith('#desafio-')) history.replaceState(null, '', location.pathname + location.search);
-  const done = doneToday = finishedToday(KEYS.dia);
+  const done = doneToday = finishedToday(KEYS.dia), half = underway(KEYS.dia);
   $('dShare').hidden = !done; $('bDia').classList.toggle('second', !!done);
   if (done) prepareShare(done, $('dCopy'), $('dWa'), $('dXx'), $('dCopied'));
-  $('lead').textContent = done ? `Hoje você fez ${total(done)} pontos.` : `Ache no mapa as 5 cidades de hoje, ${longDate(today()).replaceAll(' ', '\u00a0')}.`;
-  $('bDia').textContent = done ? 'Ver resultado de hoje' : 'Iniciar';
+  $('lead').textContent = done ? `Hoje você fez ${total(done)} pontos.` : half ? `${stoppedAt(half)}.` : `Ache no mapa as 5 cidades de hoje, ${longDate(today()).replaceAll(' ', '\u00a0')}.`;
+  $('bDia').textContent = done ? 'Ver resultado de hoje' : half ? 'Continuar' : 'Iniciar';
   const days = streak(store.get(KEYS.history), today()), run = days > 1 ? `Sequência de ${days} dias. ` : '';
   $('bDiaSub').textContent = done ? run + 'Novas cidades à meia-noite.'
     : run && !finishedToday(KEYS.uf) ? run + 'Jogue hoje para não perder.' : 'Desafio diário - Brasil: igual para todo mundo';
@@ -487,12 +501,12 @@ function readInvite() {
 }
 function showInvite(v) {
   leaveGame();
-  const played = store.get('rumos-ch-' + v.code), old = v.day !== today();
+  const saved = store.get('rumos-ch-' + v.code), played = saved?.phase === 'end' && saved, half = underway('rumos-ch-' + v.code), old = v.day !== today();
   $('invT').textContent = old ? `Desafio de ${v.who} encerrado` : `${v.who} te desafiou!`;
   $('invP').textContent = old ? `Esse desafio valia só em ${longDate(v.day)}.${RANK.url ? ' Veja como ficou o ranking.' : ''}`
     : played ? `Você já jogou e fez ${total(played)} pontos.` : `Ache as 5 cidades que ${v.who} escolheu. Vale até meia-noite. As últimas valem mais pontos.`;
   $('invGo').hidden = old && !played;
-  $('invGo').textContent = played ? 'Ver meu resultado' : 'Aceitar desafio';
+  $('invGo').textContent = played ? 'Ver meu resultado' : half ? 'Continuar' : 'Aceitar desafio';
   $('invGo').onclick = () => start('amigo', v);
   $('invRk').hidden = !RANK.url;
   if (RANK.url) showRanking($('invRk'), { code: v.code, me: store.get('rumos-rk-' + v.code), title: old ? 'Ranking final' : 'Ranking de hoje', limit: 5 });

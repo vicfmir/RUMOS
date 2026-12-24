@@ -53,6 +53,7 @@ path.miss{stroke:#fff;stroke-width:4;stroke-dasharray:.1 9;stroke-linecap:round;
 path.miss.under{stroke:rgba(4,20,25,.6);stroke-width:7}
 .lbl{background:var(--sand);color:var(--solid);border:0;border-radius:2px;font:750 13px/1.2 Archivo;font-stretch:85%;padding:3px 7px;box-shadow:none}
 .lbl::before{display:none}
+.leaflet-tooltip-pane{z-index:590}   /* nomes atrás dos pinos: um nome nunca esconde o número de outra cidade */
 .lbl.mine{background:var(--acc);color:var(--dark)}
 .tools{position:fixed;z-index:450;right:12px;bottom:calc(var(--sheet-h,110px) + 10px);display:grid;border-radius:4px;background:var(--solid);overflow:hidden}
 .tools button{border-radius:0}
@@ -283,5 +284,6 @@ input:focus-visible{outline-color:var(--acc)}
  .total{margin:8px 0}.stats{gap:14px;margin-top:5px}.stats div{display:flex;align-items:baseline;gap:5px}.stats dd{font-size:18px;line-height:20px}.rows li{min-height:28px}.copy{min-height:48px;font-size:18px}.foot a.btn,.intro a.btn{min-height:44px}.foot .acts{padding:4px 18px 10px;gap:6px}.next{padding-top:8px;padding-bottom:calc(8px + var(--safe-b))}.others,.intro .others{font-size:18px;margin-bottom:7px}.next .tiles{gap:6px}.next .tile{min-height:46px;padding:4px 8px}.next .art{width:30px;height:30px}.next .tile small{display:none}
  .plate{margin-top:8px;padding:12px 24px 11px}.plate h1{font-size:28px}.fun{margin-top:8px}.stamp b,.tk-main strong{font-size:27px}.tk-main{min-height:44px}
 }
+@media(max-width:400px){.tile{padding:8px}.tile b{font-size:15px;font-stretch:75%}.tile:not(.full) .art{width:32px;height:32px}}
 @media(max-height:600px) and (max-width:819px){.intro .tile{min-height:52px}.intro .tile small{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

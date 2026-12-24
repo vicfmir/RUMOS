@@ -13,8 +13,9 @@ const pinIcon = (kind, { label, drop } = {}) => L.divIcon({
 
 export function createMap(onPick) {
   if (map) return;
+  /* limites com folga: com o mapa pequeno, o Leaflet recentraliza nos limites e jogaria a cidade para trás do painel */
   map = L.map('map', {
-    zoomSnap: .25, minZoom: 3, maxZoom: IN_CLAUDE ? 10 : 17, maxBounds: [[-45, -95], [16, -20]], zoomControl: false,
+    zoomSnap: .25, minZoom: 2, maxZoom: IN_CLAUDE ? 10 : 17, maxBounds: [[-78, -140], [68, 25]], zoomControl: false,
   });
   map.attributionControl.setPrefix(false);
   if (IN_CLAUDE) {
@@ -88,9 +89,10 @@ export function drawResults(list, { fit, summary, travel, onTravel, onArrive } =
 
 function frameResults(seen) {
   const bounds = seen.reduce((a, b) => a.extend(b), L.latLngBounds(seen[0].getSouthWest(), seen[0].getNorthEast()));
-  const pad = padding(64);
-  pad.paddingTopLeft[0] += 20; pad.paddingBottomRight[0] += 24;   // nomes embaixo dos pinos e botões à direita
-  pad.paddingTopLeft[1] += 40; pad.paddingBottomRight[1] += 24;
+  const pad = padding(64), free = innerHeight - $('top').offsetHeight - $('sheet').offsetHeight;
+  pad.paddingTopLeft[0] += 20; pad.paddingBottomRight[0] += 24;   // botões à direita
+  pad.paddingTopLeft[1] += 40;                                    // altura do pino
+  pad.paddingBottomRight[1] += free < 260 ? 12 : 24;              // nome embaixo do pino
   map.flyToBounds(bounds, { ...pad, maxZoom: IN_CLAUDE ? 10 : 13, duration: reduceMotion ? 0 : FLY });
 }
 
