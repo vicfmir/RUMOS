@@ -137,6 +137,7 @@ function render(fresh) {
   stopTrip();
   document.body.classList.remove('idle');
   document.body.classList.toggle('treino', training);
+  view.showBorder(S.uf);
   showScore(fresh ? S.res.slice(0, -1) : S.res);
   $('round').textContent = end ? 'Partida concluída' : training ? `Treino, cidade ${i + 1}`
     : `Cidade ${i + 1} de 5` + (S.mode === 'uf' ? `, ${UF_NAMES[S.uf]}` : '');
@@ -359,6 +360,7 @@ function openScreen(id) {
 function leaveGame() {
   document.body.classList.add('idle');
   document.body.classList.remove('treino');
+  view.showBorder(null);
 }
 function showStart() {
   leaveGame();

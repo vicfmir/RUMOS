@@ -47,6 +47,7 @@ button.icon{width:44px;height:44px;min-height:44px;padding:0;flex:none;backgroun
 .pin.drop svg{transform-origin:50% 96%;animation:drop .38s var(--out)}
 .pin text{font:850 16px Archivo;fill:var(--dark)}
 .pin .city text{fill:var(--solid)}
+.uf-border{stroke:var(--sand);stroke-width:2;stroke-opacity:.85;fill:none}
 .muni{stroke:var(--sand);stroke-width:2.5;fill:var(--sand);fill-opacity:.25}
 .muni.fresh{animation:appear .4s}
 path.miss{stroke:#fff;stroke-width:4;stroke-dasharray:.1 9;stroke-linecap:round;fill:none}
