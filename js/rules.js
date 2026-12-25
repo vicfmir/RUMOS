@@ -7,18 +7,22 @@ export const TIER_NAMES = { 1: 'Fácil', 2: 'Média', 3: 'Difícil' };
 
 /* ---------- pontos ---------- */
 
-/* scale é a distância que vale 37%; power acima de 1 achata o começo da curva e derruba o fim.
-   No Brasil: 50 km ≈ 95%, 100 km ≈ 90%, 300 km ≈ 74%, 540 km ≈ 58%, 1.000 km ≈ 37%, 1.500 km ≈ 22%.
-   No desafio do estado, scale acompanha o tamanho dele. */
-const BRAZIL_CURVE = { scale: 1000, power: 1 };
-/* Calibragem de 12/2026: a curva anterior quase não separava quem erra pouco (mediana de 853 no Brasil) e zerava
-   depressa quem erra muito. Esta cobra mais dos palpites próximos e guarda pontos para os distantes.
+/* Exponencial que chega a zero em reach: a escala é 3/4 dele, e o que sobraria naquela distância é descontado.
+   No Brasil: 50 km ≈ 96%, 100 km ≈ 91%, 300 km ≈ 75%, 690 km ≈ 50%, 1.000 km ≈ 34%, 1.500 km ≈ 14%, 2.000 km = 0.
+   No desafio do estado, reach é o tamanho dele. */
+const BRAZIL_REACH = 2000;
+const REST = Math.exp(-4 / 3);
+/* Calibragem de 12/2026: a curva anterior quase não separava quem erra pouco (mediana de 853 no Brasil).
    A troca vale a partir de um dia inteiro, para todos os resultados do mesmo dia serem comparáveis. */
 const NEW_CURVE_FROM = '2026-12-26';
-const OLD_POWER = 1.4;
+const oldCurve = scale => ({ scale, power: 1.4 });
 
-export const percent = (km, { scale, power } = BRAZIL_CURVE) => km <= 0 ? 100 : Math.round(100 * Math.exp(-((km / scale) ** power)));
-export const brazilCurve = day => day < NEW_CURVE_FROM ? { scale: 900, power: OLD_POWER } : BRAZIL_CURVE;
+export function percent(km, { reach, scale, power } = { reach: BRAZIL_REACH }) {
+  if (km <= 0) return 100;
+  if (!reach) return Math.round(100 * Math.exp(-((km / scale) ** power)));
+  return Math.max(0, Math.round(100 * (Math.exp(-km / (.75 * reach)) - REST) / (1 - REST)));
+}
+export const brazilCurve = day => day < NEW_CURVE_FROM ? oldCurve(900) : { reach: BRAZIL_REACH };
 
 /* Bônus de consolação: só para palpites de até 85%, só o maior, e a soma nunca passa de 92%. */
 const REGIONS = { N: 'AC AM AP PA RO RR TO', NE: 'AL BA CE MA PB PE PI RN SE', CO: 'DF GO MS MT', SE: 'ES MG RJ SP', S: 'PR RS SC' };
@@ -112,7 +116,6 @@ export function stateFrame(cities, uf, day) {
   const size = distance([w, s], [e, n]);
   return {
     bounds: [[s - .3, w - .3], [n + .3, e + .3]],
-    curve: day < NEW_CURVE_FROM ? { scale: Math.max(100, size / 3.5), power: OLD_POWER }
-      : { scale: Math.max(175, size / 2), power: BRAZIL_CURVE.power },
+    curve: day < NEW_CURVE_FROM ? oldCurve(Math.max(100, size / 3.5)) : { reach: Math.min(BRAZIL_REACH, Math.max(350, size)) },
   };
 }
