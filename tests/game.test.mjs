@@ -60,7 +60,7 @@ test('dicas: até 2 por partida, sem repetir, e só a da cidade no desafio do es
   assert.ok(canTip([], 'dia', 'uf') && canTip([br], 'dia', 'uf') && canTip([br], 'amigo', 'city'));
   assert.ok(!canTip([br], 'dia', 'br') && !canTip([br, uf], 'dia', 'city'));
   assert.ok(canTip([], 'uf', 'city') && !canTip([], 'uf', 'uf') && !canTip([], 'uf', 'br') && !canTip([], 'livre', 'city'));
-  assert.equal(tipCost(['br', 'uf']), 30);
+  assert.equal(tipCost(['br', 'uf']), 20);
 });
 
 test('a cidade grande da dica tem 250 mil habitantes ou mais e nunca é a própria resposta', () => {

@@ -49,9 +49,9 @@ export function bonus({ percent: p, city, guess: [lon, lat], guessUf, tier, mode
    O custo sai da nota da cidade (0 a 100), antes do multiplicador, e a cidade com dica não ganha bônus.
    Assim a dica compensa para quem está perdido e não compensa para quem já tem um bom palpite. */
 export const TIPS = {
-  br: { name: 'Contorno do Brasil', cost: 10 },
-  city: { name: 'Cidade grande mais próxima', cost: 15 },
-  uf: { name: 'Contorno do estado', cost: 20 },
+  br: { name: 'Contorno do Brasil', cost: 5 },
+  city: { name: 'Cidade grande mais próxima', cost: 10 },
+  uf: { name: 'Contorno do estado', cost: 15 },
 };
 export const MAX_TIPS = 2;
 /* no desafio do estado, os contornos já fazem parte do mapa ou não ajudam; no treino não há nota a descontar */
