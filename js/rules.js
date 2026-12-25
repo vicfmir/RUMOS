@@ -7,13 +7,14 @@ export const TIER_NAMES = { 1: 'Fácil', 2: 'Média', 3: 'Difícil' };
 
 /* ---------- pontos ---------- */
 
-/* Curva achatada perto de zero: scale é a distância que vale 37%, power diz o quanto o começo é achatado.
-   No Brasil: 50 km ≈ 96%, 100 km ≈ 92%, 300 km ≈ 73%, 540 km ≈ 54%, 1.000 km ≈ 27%, 1.500 km ≈ 12%.
+/* scale é a distância que vale 37%; power acima de 1 achata o começo da curva e derruba o fim.
+   No Brasil: 50 km ≈ 95%, 100 km ≈ 90%, 300 km ≈ 74%, 540 km ≈ 58%, 1.000 km ≈ 37%, 1.500 km ≈ 22%.
    No desafio do estado, scale acompanha o tamanho dele. */
-const BRAZIL_CURVE = { scale: 800, power: 1.2 };
-/* Calibragem de 12/2026: a curva anterior dava 853 de mediana no Brasil e pesava demais nos estados pequenos.
+const BRAZIL_CURVE = { scale: 1000, power: 1 };
+/* Calibragem de 12/2026: a curva anterior quase não separava quem erra pouco (mediana de 853 no Brasil) e zerava
+   depressa quem erra muito. Esta cobra mais dos palpites próximos e guarda pontos para os distantes.
    A troca vale a partir de um dia inteiro, para todos os resultados do mesmo dia serem comparáveis. */
-const NEW_CURVE_FROM = '2026-12-25';
+const NEW_CURVE_FROM = '2026-12-26';
 const OLD_POWER = 1.4;
 
 export const percent = (km, { scale, power } = BRAZIL_CURVE) => km <= 0 ? 100 : Math.round(100 * Math.exp(-((km / scale) ** power)));
@@ -112,6 +113,6 @@ export function stateFrame(cities, uf, day) {
   return {
     bounds: [[s - .3, w - .3], [n + .3, e + .3]],
     curve: day < NEW_CURVE_FROM ? { scale: Math.max(100, size / 3.5), power: OLD_POWER }
-      : { scale: Math.max(140, size / 2.5), power: BRAZIL_CURVE.power },
+      : { scale: Math.max(175, size / 2), power: BRAZIL_CURVE.power },
   };
 }

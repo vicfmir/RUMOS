@@ -2,7 +2,7 @@
 import { SITE, RANK, UF_NAMES } from './config.js';
 import { cities, byCode, cityAt, loadCities, loadState, shapeOf, stateAt } from './data.js';
 import { contains, distance, nearest } from './geo.js';
-import { friendsArt, resultMap, scoreBar, stateArt, trainingArt } from './graphics.js';
+import { friendsArt, lockArt, resultMap, scoreBar, stateArt, trainingArt, unlockArt } from './graphics.js';
 import { record, streak, summary } from './history.js';
 import * as view from './map.js';
 import { phrase } from './phrases.js';
@@ -35,12 +35,15 @@ const isCurrent = g => g.day === today() && (g.mode !== 'dia' || String(g.q) ===
 const finishedToday = key => { const g = store.get(key); return g?.phase === 'end' && isCurrent(g) ? g : null; };
 /* partida de hoje que ficou pela metade: recarregar a página ou trocar de modo não perde os palpites */
 const underway = key => { const g = store.get(key); return g?.curve && g.phase !== 'end' && g.day === today() && isCurrent(g) ? g : null; };
+/* o desafio do estado abre depois do desafio do Brasil do mesmo dia; quem já tinha começado o estado continua */
+const stateLocked = () => !finishedToday(KEYS.dia) && !finishedToday(KEYS.uf) && !underway(KEYS.uf);
 const keepGame = () => { if (!isTraining()) store.set(saveKey(S), S); };
 const event = (ev, extra) => track(ev, { mode: S?.mode, ...extra });
 const snapshot = () => window.claude?.hot?.snapshot?.(() => S);
 
 /* ---------- partida ---------- */
 function start(mode, invite = {}) {
+  if (mode === 'uf' && stateLocked()) { toast('Termine o Desafio Brasil de hoje para liberar o do Estado'); return; }
   const day = today();
   const g = { mode, day, q: [], i: 0, res: [], phase: 'guess', g: null, curve: brazilCurve(day), b: null, uf: null, who: invite.who, code: invite.code };
   if (mode === 'uf') {
@@ -128,7 +131,7 @@ function next() {
   if (isDaily(S)) keepDaily(S);
   event('fim', { score: total(), info: S.res.map(r => r.p).join(',') });   // % de cada cidade, para calibrar os pontos
   if (total() > (store.get(KEYS.best) || 0)) store.set(KEYS.best, total());
-  render(); showEnd();
+  render(); showEnd({ unlocked: S.mode === 'dia' && !finishedToday(KEYS.uf) && !underway(KEYS.uf) });
 }
 
 /* ---------- placa da pergunta e passagem do resultado ---------- */
@@ -208,7 +211,7 @@ function showTrip(r, fresh) {
 }
 
 /* ---------- fim da partida ---------- */
-function showEnd() {
+function showEnd({ unlocked = false } = {}) {
   const t = total();
   $('endTitle').textContent = rankTitle(t);
   $('endSub').textContent = `${modeName(S)} · ${longDate(S.day)}`;
@@ -221,7 +224,7 @@ function showEnd() {
     return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><span class="km tnum">${r.d <= 0 ? 'na mosca' : fmtKm(r.d)}</span><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : ''}</div><em class="tnum" aria-label="${r.p} de 100${MULT[i] > 1 ? `, vale ${MULT[i]} vezes` : ''}">${r.p}<span class="x">${MULT[i] > 1 ? '×' + MULT[i] : ''}</span></em></li>`;
   }).join('');
   drawRankEntry();
-  $('moreModes').innerHTML = modeTiles(S.mode);
+  $('moreModes').innerHTML = modeTiles(S.mode, unlocked);
   prepareShare(S, $('copy'), $('wa'), $('xx'), $('copied'));
   openScreen('end');
   countUp($('endTotal'), t, 900);
@@ -301,23 +304,25 @@ function modeList(current) {
   const done = g => `Feito hoje: ${total(g)} pontos`, half = { dia: underway(KEYS.dia), uf: underway(KEYS.uf) };
   return [
     ['dia', 'Desafio diário - Brasil', dia ? done(dia) : half.dia ? stoppedAt(half.dia) : 'As mesmas 5 cidades para todo mundo', dia],
-    ['uf', 'Desafio diário - Estado', uf ? `${UF_NAMES[uf.uf]}. ${done(uf)}` : half.uf ? `${UF_NAMES[half.uf.uf]}. ${stoppedAt(half.uf)}` : 'Um estado por dia. Clique para descobrir', uf],
+    ['uf', 'Desafio diário - Estado', uf ? `${UF_NAMES[uf.uf]}. ${done(uf)}` : half.uf ? `${UF_NAMES[half.uf.uf]}. ${stoppedAt(half.uf)}` : stateLocked() ? 'Termine o do Brasil para liberar' : 'Um estado por dia. Clique para descobrir', uf, stateLocked()],
     madeToday() ? ['make', 'Seu desafio de hoje', 'Veja o ranking de quem já jogou'] : ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e mande o link'],
     ['livre', 'Treino', 'Todas as dificuldades, sem placar final'],
-  ].map(([id, name, sub, ok]) =>
-    `<button data-go="${id}" class="mode${id === current ? ' cur' : ''}"${id === current ? ' aria-current="true"' : ''}><b>${name}</b>${ok ? icon('check') : ''}<small>${esc(sub)}</small></button>`).join('');
+  ].map(([id, name, sub, ok, locked]) =>
+    `<button data-go="${id}" class="mode${id === current ? ' cur' : ''}"${id === current ? ' aria-current="true"' : ''}${locked ? ' aria-disabled="true"' : ''}><b>${name}</b>${ok ? icon('check') : locked ? icon('lock') : ''}<small>${esc(sub)}</small></button>`).join('');
 }
 const stoppedAt = g => g.res.length < 5 ? `Continue da cidade ${g.res.length + 1}\u00a0de\u00a05` : 'Falta só ver o resultado';
 /* atalhos com desenho para os outros modos, no início e no fim da partida */
-function modeTiles(current) {
+function modeTiles(current, unlocked) {
+  const locked = stateLocked();
   const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf), half = { dia: underway(KEYS.dia), uf: underway(KEYS.uf) };
   return [
     madeToday() ? ['make', 'Seu desafio de hoje', 'Veja o ranking de quem já jogou', friendsArt] : ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e veja quem acerta mais', friendsArt],
     ['dia', 'Desafio diário\u00a0- Brasil', dia ? `Você fez ${total(dia)}` : half.dia ? stoppedAt(half.dia) : 'As 5 cidades de hoje', () => stateArt(null)],
-    ['uf', 'Desafio diário\u00a0- Estado', uf ? `${UF_NAMES[uf.uf]}: ${total(uf)} pontos` : half.uf ? stoppedAt(half.uf) : 'Qual será o de hoje?', () => uf || half.uf ? stateArt((uf || half.uf).uf) : stateArt(null, '?')],
+    ['uf', 'Desafio diário\u00a0- Estado', uf ? `${UF_NAMES[uf.uf]}: ${total(uf)} pontos` : half.uf ? stoppedAt(half.uf) : locked ? 'Jogue o do Brasil antes' : unlocked ? 'Liberado! Qual será o de hoje?' : 'Qual será o de hoje?',
+      () => locked ? lockArt() : unlocked ? unlockArt() : uf || half.uf ? stateArt((uf || half.uf).uf) : stateArt(null, '?')],
     ['livre', 'Treino', 'Jogue quantas quiser', trainingArt],
   ].filter(([id]) => id !== current).map(([id, name, sub, art]) =>
-    `<button data-go="${id}" class="tile${id === 'make' ? ' full' : ''}">${art()}<span><b>${name}</b><small>${esc(sub)}</small></span></button>`).join('');
+    `<button data-go="${id}" class="tile${id === 'make' ? ' full' : ''}${id === 'uf' && unlocked ? ' fresh' : ''}"${id === 'uf' && locked ? ' aria-disabled="true"' : ''}>${art()}<span><b>${name}</b><small>${esc(sub)}</small></span></button>`).join('');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
@@ -381,7 +386,9 @@ function showStart() {
 }
 let toastTimer;
 function toast(text) {
-  $('toast').textContent = text; $('toast').classList.add('on');
+  $('toast').textContent = text;
+  $('toast').classList.toggle('over', !!openScreenId());
+  $('toast').classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 3500);
 }
 function showHint() {

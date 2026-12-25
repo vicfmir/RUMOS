@@ -36,14 +36,14 @@ test('22/12/2026 foi sorteado de novo, sem repetir as cidades do primeiro sortei
 });
 
 test('curva de pontos', () => {
-  assert.deepEqual([0, 50, 300, 1000].map(d => percent(d)), [100, 96, 73, 27]);
+  assert.deepEqual([0, 50, 300, 1000].map(d => percent(d)), [100, 95, 74, 37]);
 });
 
-test('a curva nova só vale a partir de 25/12/2026', () => {
-  assert.deepEqual([0, 50, 300, 1000].map(d => percent(d, brazilCurve('2026-12-24'))), [100, 98, 81, 31]);
-  assert.equal(percent(300, brazilCurve('2026-12-25')), 73);
+test('a curva nova só vale a partir de 26/12/2026', () => {
+  assert.deepEqual([0, 50, 300, 1000].map(d => percent(d, brazilCurve('2026-12-25'))), [100, 98, 81, 31]);
+  assert.equal(percent(300, brazilCurve('2026-12-26')), 74);
   const rio = day => percent(78, stateFrame(cities, 'RJ', day).curve);
-  assert.deepEqual([rio('2026-12-24'), rio('2026-12-25')], [61, 70]);
+  assert.deepEqual([rio('2026-12-25'), rio('2026-12-26')], [61, 71]);
 });
 
 test('bônus: só até 85%, só o maior, soma até 92%', () => {
