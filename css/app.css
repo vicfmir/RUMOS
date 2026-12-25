@@ -5,7 +5,7 @@
 :root{color-scheme:dark;
  --deep:#082229;--solid:#0e343d;--raise:#17434e;--line:rgba(241,227,200,.2);
  --ink:#fbf5ea;--muted:#b3c6c4;--sand:#f1e3c8;--sand-line:#cdb98f;--sand-muted:#5a5a45;--acc:#cf5f3b;--acc-ink:#fff8ec;--dark:#2a0d05;
- --plate:#1c4f93;--b1:#5fd6bf;--b2:#f2ca72;--b3:#ee9560;--b4:#a9b8bd;
+ --b1:#5fd6bf;--b2:#f2ca72;--b3:#ee9560;--b4:#a9b8bd;
  --out:cubic-bezier(.2,.7,.2,1);--fast:.14s;--base:.24s;
  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
@@ -83,16 +83,15 @@ body.idle .top,body.idle .sheet,body.idle .tools,body.idle .tipbtn{visibility:hi
 .prog i::after{content:"";display:block;height:100%;width:100%;background:var(--c);transform:translateX(calc(var(--w,0%) - 100%))}
 .prog i:not([style*="--w"])::after{display:none}
 .prog i.now{background:#7f8f86}
-/* placa de carro no padrão Mercosul: tarja azul com os furos, nome escuro no fundo claro e BR no canto */
+/* placa de carro no padrão Mercosul: tarja com os furos e nome escuro no fundo claro */
 .plate{pointer-events:auto;position:relative;width:max-content;min-width:min(300px,calc(100% - 24px));max-width:min(520px,calc(100% - 24px));margin:12px auto 0;overflow:hidden;background:var(--ink);color:var(--solid);border:3px solid var(--deep);border-radius:9px;text-align:center}
-.plate::after{content:"BR";position:absolute;left:9px;bottom:6px;font-size:13px;font-weight:750;line-height:1}
-.meta{display:flex;justify-content:center;align-items:center;gap:10px;padding:4px 14px;background:var(--plate);font-size:14px;line-height:20px;font-weight:650;color:var(--ink)}
+.meta{display:flex;justify-content:center;align-items:center;gap:10px;padding:4px 14px;background:var(--raise);font-size:14px;line-height:20px;font-weight:650;color:var(--ink)}
 .meta::before,.meta::after{content:"";flex:none;width:18px;height:5px;border-radius:3px;background:var(--deep)}
 .meta::before{margin-right:auto}.meta::after{margin-left:auto}
 #tier{flex:none;font-weight:800;color:var(--b2)}
-.plate h1{margin:9px 36px 10px;font-size:clamp(30px,9vw,42px);font-weight:850;font-stretch:72%;letter-spacing:.02em;text-transform:uppercase}
+.plate h1{margin:9px 18px 10px;font-size:clamp(30px,9vw,42px);font-weight:850;font-stretch:72%;letter-spacing:.02em;text-transform:uppercase}
 .uf{margin-left:.32em;font-weight:600;color:var(--sand-muted)}
-.popl,.near{margin:-5px 36px 9px;font-size:14px;font-weight:600;color:var(--sand-muted)}
+.popl,.near{margin:-5px 18px 9px;font-size:14px;font-weight:600;color:var(--sand-muted)}
 .near{font-size:15px;font-weight:700;color:var(--solid);text-wrap:balance}
 body.treino .top .prog,body.treino .score{display:none}
 
