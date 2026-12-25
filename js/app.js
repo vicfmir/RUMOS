@@ -86,6 +86,7 @@ function prefetchGuess() { const uf = stateAt([S.g[1], S.g[0]]); if (uf) loadSta
 
 function setGuess({ lat, lng }) {
   if (S?.phase !== 'guess' || $('go').dataset.busy) return;
+  closeTips();
   const first = !S.g;
   S.g = [lat, lng];
   $('toast').classList.remove('on');
@@ -133,7 +134,7 @@ function renderTips() {
   $('tipBtn').disabled = !left;
   $('tipBtn').innerHTML = `${icon('lightbulb')}<span>Dicas <small>${left ? `${left} ${left === 1 ? 'restante' : 'restantes'}` : 'acabaram'}</small></span>`;
   if (!left) closeTips();
-  $('tips').innerHTML = `<p>Desconta desta cidade e tira o bônus dela.</p>${kinds.map(k =>
+  $('tips').innerHTML = `<div class="tips-top"><p>Desconta desta cidade e tira o bônus dela.</p><button class="icon" data-close aria-label="Fechar dicas">${icon('x')}</button></div>${kinds.map(k =>
     `<button data-tip="${k}"${canTip(used, S.mode, k) ? '' : ' disabled'}>${TIPS[k].name}<span class="tnum">${used.some(t => t.kind === k) ? 'usada' : `−${TIPS[k].cost}%`}</span></button>`).join('')}`;
   /* o que as dicas mostram vale da pergunta até o resultado da mesma cidade */
   const now = S.phase === 'end' ? [] : tipsAt(S.i), c = cities[S.q[S.i]];
@@ -147,6 +148,7 @@ $('tipBtn').onclick = () => {
   $('tips').hidden = !open; $('tipBtn').setAttribute('aria-expanded', open);
 };
 $('tips').addEventListener('click', e => {
+  if (e.target.closest('[data-close]')) { closeTips(); $('tipBtn').focus(); return; }
   const kind = e.target.closest('[data-tip]')?.dataset.tip;
   if (!kind || S?.phase !== 'guess' || $('go').dataset.busy || !canTip(S.tips || [], S.mode, kind)) return;
   S.tips = [...(S.tips || []), { i: S.i, kind }];
@@ -578,7 +580,7 @@ addEventListener('hashchange', () => {
   if (v) showInvite(v);
 });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('drawer').hidden) closeDrawer(); else if (!$('end').hidden) lookAtMap(); return; }
+  if (e.key === 'Escape') { if (!$('drawer').hidden) closeDrawer(); else if (!$('tips').hidden) { closeTips(); $('tipBtn').focus(); } else if (!$('end').hidden) lookAtMap(); return; }
   const free = document.activeElement === document.body || document.activeElement === $('map');
   if (e.key === 'Enter' && !e.repeat && free && $('drawer').hidden && !openScreenId() && !$('go').disabled) { e.preventDefault(); $('go').click(); }
 });
