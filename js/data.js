@@ -4,6 +4,7 @@ import { contains, makeShape } from './geo.js';
 export const cities = [];
 export const byCode = new Map();   // código IBGE → posição em cities
 export const states = new Map();   // UF → contorno
+export let country = null;          // contorno do Brasil
 const shapes = new Map();          // código IBGE → contorno do município
 const loading = new Map();         // UF → promessa
 
@@ -21,6 +22,7 @@ export async function loadCities() {
     byCode.set(d.id[i], i);
   });
   for (const uf in d.states) states.set(uf, makeShape(d.states[uf]));
+  country = makeShape(d.country);
 }
 
 export function loadState(uf) {

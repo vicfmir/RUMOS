@@ -8,8 +8,8 @@ import * as view from './map.js';
 import { phrase } from './phrases.js';
 import { postScore, showRanking, track } from './ranking.js';
 import {
-  BONUS_NAMES, MULT, TIERS, TIER_NAMES, band, bonus, brazilCurve, drawBrazil, drawOne, drawState,
-  emoji, percent, rankTitle, stateFrame, ufOfDay, verdict,
+  BONUS_NAMES, MAX_TIPS, MULT, TIERS, TIER_NAMES, TIPS, band, bonus, brazilCurve, canTip, drawBrazil, drawOne, drawState,
+  emoji, nearestBigCity, percent, rankTitle, stateFrame, tipCost, tipsFor, ufOfDay, verdict,
 } from './rules.js';
 import { $, countUp, esc, fmtKm, icon, longDate, num, plain, shortDate, store, today } from './util.js';
 
@@ -18,9 +18,9 @@ const KEYS = { dia: 'cade-dia3', uf: 'rumos-uf', best: 'cade-best', hint: 'cade-
 const saveKey = g => g.mode === 'amigo' ? 'rumos-ch-' + g.code : KEYS[g.mode];
 
 /* Partida: mode, day, q (cidades), i (rodada), res (resultados), phase, g (palpite [lat, lon]),
-   curve (curva de pontos), b (área do mapa), uf, who e code (desafio entre amigos).
+   curve (curva de pontos), b (área do mapa), tips (dicas usadas: rodada e tipo), uf, who e code (desafio entre amigos).
    Resultado: c (cidade), g, d (km até a divisa), np (ponto da divisa [lon, lat]), p (%), p0 (% sem bônus),
-   bo (bônus), w (município marcado) e pts. */
+   bo (bônus), tips (dicas usadas na cidade), w (município marcado) e pts. */
 let S = null;
 
 const isTraining = () => S.mode === 'livre';
@@ -45,7 +45,7 @@ const snapshot = () => window.claude?.hot?.snapshot?.(() => S);
 function start(mode, invite = {}) {
   if (mode === 'uf' && stateLocked()) { toast('Termine o Desafio Brasil de hoje para liberar o do Estado'); return; }
   const day = today();
-  const g = { mode, day, q: [], i: 0, res: [], phase: 'guess', g: null, curve: brazilCurve(day), b: null, uf: null, who: invite.who, code: invite.code };
+  const g = { mode, day, q: [], i: 0, res: [], tips: [], phase: 'guess', g: null, curve: brazilCurve(day), b: null, uf: null, who: invite.who, code: invite.code };
   if (mode === 'uf') {
     g.uf = ufOfDay(Object.keys(UF_NAMES), day);
     g.q = drawState(cities, g.uf, day);
@@ -106,9 +106,10 @@ async function confirmGuess() {
     const w = d > 0 ? await cityAt(point, guessUf) : ci;
     if (S !== game) return;   // trocou de modo enquanto calculava
     const p0 = percent(d, S.curve);
-    const bo = d > 0 ? bonus({ percent: p0, city, guess: point, guessUf, tier: tierOf(S.i), mode: S.mode }) : null;
-    const p = p0 + (bo?.v || 0);
-    S.res.push({ c: ci, g: at, d, np, p, p0, bo, w, pts: p * multOf(S.i) });
+    const tips = tipsAt(S.i), cost = tipCost(tips);
+    const bo = d > 0 && !cost ? bonus({ percent: p0, city, guess: point, guessUf, tier: tierOf(S.i), mode: S.mode }) : null;
+    const p = Math.max(0, p0 + (bo?.v || 0) - cost);
+    S.res.push({ c: ci, g: at, d, np, p, p0, bo, tips, w, pts: p * multOf(S.i) });
     S.phase = 'shown'; S.g = null;
     view.clearGuess();
     if (isTraining()) S.q.push(drawOne(cities, S.q));
@@ -116,6 +117,40 @@ async function confirmGuess() {
   } finally { delete go.dataset.busy; }
   render(true);
 }
+
+/* ---------- dicas ---------- */
+const tipsAt = i => (S.tips || []).filter(t => t.i === i).map(t => t.kind);
+function closeTips() { $('tips').hidden = true; $('tipBtn').setAttribute('aria-expanded', 'false'); }
+function renderTips() {
+  const used = S.tips || [], kinds = tipsFor(S.mode), left = Math.min(MAX_TIPS - used.length, kinds.filter(k => canTip(used, S.mode, k)).length);
+  const show = S.phase === 'guess' && kinds.length > 0;
+  $('tipBtn').hidden = !show;
+  if (!show) closeTips();
+  $('tipBtn').disabled = !left;
+  $('tipBtn').innerHTML = `${icon('lightbulb')}Dicas <small>${left ? `${left} ${left === 1 ? 'restante' : 'restantes'}` : 'acabaram'}</small>`;
+  if (!left) closeTips();
+  $('tips').innerHTML = `<p>O desconto sai da nota desta cidade, que fica sem bônus.</p>${kinds.map(k =>
+    `<button data-tip="${k}"${canTip(used, S.mode, k) ? '' : ' disabled'}>${TIPS[k].name}<span class="tnum">${used.some(t => t.kind === k) ? 'usada' : `−${TIPS[k].cost}%`}</span></button>`).join('')}`;
+  /* o que as dicas mostram vale da pergunta até o resultado da mesma cidade */
+  const now = S.phase === 'end' ? [] : tipsAt(S.i), c = cities[S.q[S.i]];
+  view.showBorder(S.uf || (now.includes('uf') ? c.uf : now.includes('br') ? 'BR' : null));
+  const near = S.phase === 'guess' && now.includes('city') ? cities[nearestBigCity(cities, S.q[S.i])] : null;
+  $('near').hidden = !near;
+  $('near').textContent = near ? `Cidade grande mais próxima: ${near.name} ${near.uf}` : '';
+}
+$('tipBtn').onclick = () => {
+  const open = $('tips').hidden;
+  $('tips').hidden = !open; $('tipBtn').setAttribute('aria-expanded', open);
+};
+$('tips').addEventListener('click', e => {
+  const kind = e.target.closest('[data-tip]')?.dataset.tip;
+  if (!kind || S?.phase !== 'guess' || $('go').dataset.busy || !canTip(S.tips || [], S.mode, kind)) return;
+  S.tips = [...(S.tips || []), { i: S.i, kind }];
+  keepGame();   // recarregar a página não devolve a dica
+  closeTips(); renderTips(); snapshot();
+  $('live').textContent = kind === 'city' ? $('near').textContent : `${TIPS[kind].name} no mapa.`;
+  if (kind !== 'city') view.frameHome(S.b);
+});
 
 const isDaily = g => g.mode === 'dia' || g.mode === 'uf';
 const keepDaily = g => store.set(KEYS.history, record(store.get(KEYS.history), { mode: g.mode, day: g.day, total: total(g) }));
@@ -129,7 +164,7 @@ function next() {
   S.phase = 'end';
   keepGame();
   if (isDaily(S)) keepDaily(S);
-  event('fim', { score: total(), info: S.res.map(r => r.p).join(',') });   // % de cada cidade, para calibrar os pontos
+  event('fim', { score: total(), info: S.res.map(r => r.p + (r.tips || []).map(k => k[0]).join('')).join(',') });   // % e dicas de cada cidade, para calibrar os pontos
   if (total() > (store.get(KEYS.best) || 0)) store.set(KEYS.best, total());
   render(); showEnd({ unlocked: S.mode === 'dia' && !finishedToday(KEYS.uf) && !underway(KEYS.uf) });
 }
@@ -140,7 +175,7 @@ function render(fresh) {
   stopTrip();
   document.body.classList.remove('idle');
   document.body.classList.toggle('treino', training);
-  view.showBorder(S.uf);
+  renderTips();
   showScore(fresh ? S.res.slice(0, -1) : S.res);
   $('round').textContent = end ? 'Partida concluída' : training ? `Treino, cidade ${i + 1}`
     : `Cidade ${i + 1} de 5` + (S.mode === 'uf' ? `, ${UF_NAMES[S.uf]}` : '');
@@ -174,6 +209,9 @@ function renderSheet(fresh) {
   snapshot();
 }
 
+/* a dica desconta pontos, mas não muda o quanto o palpite chegou perto */
+const aim = r => r.tips?.length ? r.p0 : r.p;
+const tipLine = r => `${r.p0}% − ${tipCost(r.tips)}% ${r.tips.length > 1 ? 'das dicas' : 'da dica'}`;
 const place = (name, uf) => `<b>${esc(name)}</b>${uf ? ` <i>${uf}</i>` : ''}`;
 function renderTicket(fresh) {
   const r = S.res[S.i], c = cities[r.c], training = isTraining(), hit = r.d <= 0;
@@ -181,12 +219,12 @@ function renderTicket(fresh) {
   const fun = phrase(r.d, r.c * 31 + S.i), points = r.pts === 1 ? 'ponto' : 'pontos';
   $('ticket').className = 'ticket' + (fresh ? ' entering' : ' landed');
   $('ticket').innerHTML = `${hit ? '' : `<dl class="trip"><div><dt>Você marcou</dt><dd>${from}</dd></div><div class="leg"><span class="tnum" id="tripKm">${fmtKm(r.d)}</span><i></i></div><div><dt>Era aqui</dt><dd>${place(c.name, c.uf)}</dd></div></dl>`}
-<div class="tk-main"><div><strong>${verdict(r.p)}</strong>${r.bo ? `<span class="bonus">Bônus de ${r.bo.v}%: ${BONUS_NAMES[r.bo.n]}</span>` : ''}</div>
+<div class="tk-main"><div><strong>${verdict(aim(r))}</strong>${r.bo ? `<span class="bonus">Bônus de ${r.bo.v}%: ${BONUS_NAMES[r.bo.n]}</span>` : r.tips?.length ? `<span class="bonus">${tipLine(r)}</span>` : ''}</div>
 <p class="stamp tnum" style="--c:var(--b${band(r.p)})">${training ? `<b>${r.p}%</b>` : `<b>+${r.pts}</b><span>${points}</span>`}</p></div>
 <p class="fun">${esc(fun)}</p>${training ? '' : `<p class="calc tnum">${r.p}% de ${100 * MULT[S.i]} pontos</p>`}`;
   if (!fresh) return;
   const where = hit ? 'Dentro do município' : `${fmtKm(r.d)} da divisa. ${r.w >= 0 ? `Você marcou em ${cities[r.w].name}` : r.w === -1 ? 'Você marcou fora do Brasil' : ''}`;
-  $('live').textContent = `${verdict(r.p)} ${r.p} por cento${training ? '' : `, ${r.pts} ${points}`}. ${where}. ${fun}`;
+  $('live').textContent = `${verdict(aim(r))} ${r.p} por cento${training ? '' : `, ${r.pts} ${points}`}. ${where}. ${fun}`;
 }
 
 /* O tracejado sai do palpite e vai até a cidade. A passagem acompanha: o mesmo trecho se desenha,
@@ -221,7 +259,7 @@ function showEnd({ unlocked = false } = {}) {
   $('rows').innerHTML = S.res.map((r, i) => {
     const c = cities[r.c];
     const miss = r.d <= 0 ? 'dentro do município' : fmtKm(r.d) + (r.w >= 0 ? ` · marcou em ${cities[r.w].name}` : r.w === -1 ? ' · marcou fora do Brasil' : '');
-    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><span class="km tnum">${r.d <= 0 ? 'na mosca' : fmtKm(r.d)}</span><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : ''}</div><em class="tnum" aria-label="${r.p} de 100${MULT[i] > 1 ? `, vale ${MULT[i]} vezes` : ''}">${r.p}<span class="x">${MULT[i] > 1 ? '×' + MULT[i] : ''}</span></em></li>`;
+    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><span class="km tnum">${r.tips?.length ? icon('lightbulb') : ''}${r.d <= 0 ? 'na mosca' : fmtKm(r.d)}</span><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : r.tips?.length ? `<small class="bn">${tipLine(r)}</small>` : ''}</div><em class="tnum" aria-label="${r.p} de 100${MULT[i] > 1 ? `, vale ${MULT[i]} vezes` : ''}">${r.p}<span class="x">${MULT[i] > 1 ? '×' + MULT[i] : ''}</span></em></li>`;
   }).join('');
   drawRankEntry();
   $('moreModes').innerHTML = modeTiles(S.mode, unlocked);
@@ -242,7 +280,7 @@ function drawStats() {
 const whatsapp = text => 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);   // o wa.me estraga os emojis no Android
 function shareText(g) {
   const head = g.mode === 'uf' ? UF_NAMES[g.uf] : g.mode === 'amigo' ? `Desafio de ${g.who}` : 'Brasil 🇧🇷';
-  return [`RUMO - ${head}`, `Desafio ${shortDate(g.day)}`, g.res.map(r => r.p + emoji(r.p)).join(' '), `Score: ${total(g)}`,
+  return [`RUMO - ${head}`, `Desafio ${shortDate(g.day)}`, g.res.map(r => r.p + emoji(r.p) + (r.tips?.length ? '💡' : '')).join(' '), `Score: ${total(g)}`,
     g.mode === 'amigo' ? `${SITE}#desafio-${g.code}` : SITE].join('\n');
 }
 async function copyTo(button, text, done) {

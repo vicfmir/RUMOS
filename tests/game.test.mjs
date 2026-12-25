@@ -5,9 +5,10 @@ import test from 'node:test';
 globalThis.matchMedia = () => ({ matches: false });
 globalThis.fetch = async url => ({ ok: true, json: async () => JSON.parse(await readFile(new URL('../' + url, import.meta.url))) });
 
-const { cities, loadCities, loadState, shapeOf } = await import('../js/data.js');
+const data = await import('../js/data.js');
+const { cities, loadCities, loadState, shapeOf } = data;
 const { contains, nearest } = await import('../js/geo.js');
-const { bonus, brazilCurve, drawBrazil, drawState, percent, stateFrame } = await import('../js/rules.js');
+const { bonus, brazilCurve, canTip, drawBrazil, drawState, nearestBigCity, percent, stateFrame, tipCost } = await import('../js/rules.js');
 await loadCities();
 await Promise.all([...new Set(cities.map(c => c.uf))].map(loadState));
 const names = list => list.map(i => `${cities[i].name}/${cities[i].uf}`);
@@ -52,4 +53,25 @@ test('bônus: só até 85%, só o maior, soma até 92%', () => {
   assert.deepEqual(bonus({ ...base, percent: 50 }), { n: 'uf', v: 7 });
   assert.deepEqual(bonus({ ...base, percent: 50, mode: 'uf' }), { n: 'lon', v: 7 });
   assert.deepEqual(bonus({ ...base, percent: 50, guess: [-40, -15], guessUf: 'SP' }), { n: 'reg', v: 4 });
+});
+
+test('dicas: até 2 por partida, sem repetir, e só a da cidade no desafio do estado', () => {
+  const br = { i: 0, kind: 'br' }, uf = { i: 1, kind: 'uf' };
+  assert.ok(canTip([], 'dia', 'uf') && canTip([br], 'dia', 'uf') && canTip([br], 'amigo', 'city'));
+  assert.ok(!canTip([br], 'dia', 'br') && !canTip([br, uf], 'dia', 'city'));
+  assert.ok(canTip([], 'uf', 'city') && !canTip([], 'uf', 'uf') && !canTip([], 'uf', 'br') && !canTip([], 'livre', 'city'));
+  assert.equal(tipCost(['br', 'uf']), 30);
+});
+
+test('a cidade grande da dica tem 250 mil habitantes ou mais e nunca é a própria resposta', () => {
+  const near = name => { const i = cities.findIndex(c => c.name === name); return names([nearestBigCity(cities, i)])[0]; };
+  assert.equal(near('Holambra'), 'Campinas/SP');
+  assert.notEqual(near('Campinas'), 'Campinas/SP');
+  cities.forEach((c, i) => { if (c.tier) assert.ok(cities[nearestBigCity(cities, i)].pop >= 250000); });
+});
+
+test('o contorno do Brasil contém as cidades sorteáveis', () => {
+  // folga de 5 km para sedes no litoral e na fronteira
+  const out = cities.filter(c => c.tier && !contains(data.country, [c.lng, c.lat]) && nearest(data.country, [c.lng, c.lat]).km > 5);
+  assert.deepEqual(out.map(c => c.name), []);
 });

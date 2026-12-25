@@ -59,7 +59,19 @@ path.miss.under{stroke:rgba(4,20,25,.6);stroke-width:7}
 .tools{position:fixed;z-index:450;right:12px;bottom:calc(var(--sheet-h,110px) + 10px);display:grid;border-radius:4px;background:var(--solid);overflow:hidden}
 .tools button{border-radius:0}
 .tools button+button{border-top:1px solid var(--line)}
-body.idle .top,body.idle .sheet,body.idle .tools{visibility:hidden}
+body.idle .top,body.idle .sheet,body.idle .tools,body.idle .tipbtn{visibility:hidden}
+
+/* ---------- dicas ---------- */
+.tipbtn{position:fixed;z-index:450;left:12px;bottom:calc(var(--sheet-h,110px) + 10px);min-height:44px;padding:0 14px 0 10px;font-size:16px;background:var(--solid);color:var(--ink)}
+.tipbtn .ic{color:var(--b2)}
+.tipbtn small{font-size:14px;font-weight:600;color:var(--muted)}
+.tips{margin-bottom:8px;padding:12px 16px 6px;background:var(--solid);border-radius:4px}
+.tips p{font-size:14px;line-height:1.3;color:var(--muted);margin-bottom:6px}
+.tips button{width:100%;justify-content:space-between;min-height:48px;padding:0;border-radius:0;border-top:2px solid var(--line);background:none;color:var(--ink);font-size:17px;text-align:left}
+.tips button span{flex:none;font-size:15px;font-weight:700;color:var(--b2)}
+.tips button:disabled,.tips button:disabled span{color:var(--muted)}
+.near{text-wrap:balance;margin-top:5px;font-size:15px;font-weight:600;color:var(--sand)}
+@media(hover:hover){.tipbtn:not(:disabled):hover{background:var(--raise)}.tips button:not(:disabled):hover{background:var(--raise)}}
 
 /* ---------- topo e placa ---------- */
 .top{position:fixed;z-index:500;inset:0 0 auto;pointer-events:none}
@@ -214,6 +226,7 @@ button.second{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--
 .rows div{flex:1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;line-height:1.15}
 .rows b{font-size:16px;font-stretch:84%}.rows b i,.picks i,.hits i{color:var(--muted);font-weight:600}
 .rows .km{flex:none;font-size:14px;font-weight:600;color:var(--muted)}
+.rows .km .ic{width:15px;height:15px;margin-right:4px;vertical-align:-2px;color:var(--sand-muted)}
 .rows small{display:none}
 .rows em{min-width:38px;text-align:right;font-weight:850;font-size:19px;line-height:1;font-stretch:85%}
 .rows em .x{display:inline-block;width:24px;margin-left:3px;text-align:left;font-size:13px;font-weight:700;color:var(--muted);font-stretch:90%}
@@ -279,6 +292,7 @@ input:focus-visible{outline-color:var(--acc)}
 @keyframes seek{0%,100%{transform:rotate(-35deg)}50%{transform:rotate(125deg)}}
 
 @media(min-width:820px){
+ .tipbtn{left:20px;bottom:36px}
  #start{justify-content:flex-start}
  #start .card{width:470px}
  .intro{padding:34px 40px 28px}
