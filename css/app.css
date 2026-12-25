@@ -64,7 +64,7 @@ body.idle .top,body.idle .sheet,body.idle .tools,body.idle .tipbtn{visibility:hi
 /* ---------- dicas ---------- */
 .tipbtn{position:fixed;z-index:450;left:12px;bottom:calc(var(--sheet-h,110px) + 10px);min-height:44px;padding:0 14px 0 10px;font-size:16px;background:var(--solid);color:var(--ink)}
 .tipbtn .ic{color:var(--b2)}
-.tipbtn small{font-size:14px;font-weight:600;color:var(--muted)}
+.tipbtn small{margin-left:4px;font-size:14px;font-weight:600;color:var(--muted)}
 .tips{margin-bottom:8px;padding:12px 18px 4px;background:var(--solid);border-radius:4px}
 .tips p{font-size:14px;line-height:1.3;color:var(--muted);margin-bottom:6px}
 .tips button{width:100%;justify-content:space-between;min-height:48px;padding:0;border-radius:0;border-top:2px solid var(--line);background:none;color:var(--ink);font-size:17px;text-align:left}

@@ -127,7 +127,7 @@ function renderTips() {
   $('tipBtn').hidden = !show;
   if (!show) closeTips();
   $('tipBtn').disabled = !left;
-  $('tipBtn').innerHTML = `${icon('lightbulb')}Dicas <small>${left ? `${left} ${left === 1 ? 'restante' : 'restantes'}` : 'acabaram'}</small>`;
+  $('tipBtn').innerHTML = `${icon('lightbulb')}<span>Dicas <small>${left ? `${left} ${left === 1 ? 'restante' : 'restantes'}` : 'acabaram'}</small></span>`;
   if (!left) closeTips();
   $('tips').innerHTML = `<p>Desconta desta cidade e tira o bônus dela.</p>${kinds.map(k =>
     `<button data-tip="${k}"${canTip(used, S.mode, k) ? '' : ' disabled'}>${TIPS[k].name}<span class="tnum">${used.some(t => t.kind === k) ? 'usada' : `−${TIPS[k].cost}%`}</span></button>`).join('')}`;
