@@ -81,12 +81,16 @@ const loadShapes = () => Promise.allSettled([...new Set(S.q.map(i => cities[i].u
 /* adianta a divisa da próxima cidade para o resultado sair na hora */
 function prefetch() { const c = cities[S.q[S.res.length]]; if (c) loadState(c.uf).catch(() => {}); }
 
+/* e a do estado onde o pino está, para dizer o nome do município marcado */
+function prefetchGuess() { const uf = stateAt([S.g[1], S.g[0]]); if (uf) loadState(uf).catch(() => {}); }
+
 function setGuess({ lat, lng }) {
   if (S?.phase !== 'guess' || $('go').dataset.busy) return;
   const first = !S.g;
   S.g = [lat, lng];
   $('toast').classList.remove('on');
-  view.placeGuess(S.g, p => { S.g = [p.lat, p.lng]; snapshot(); });
+  prefetchGuess();
+  view.placeGuess(S.g, p => { S.g = [p.lat, p.lng]; prefetchGuess(); snapshot(); });
   if (!first) { snapshot(); return; }
   renderSheet();
   if (!store.get(KEYS.drag)) { store.set(KEYS.drag, 1); toast('Arraste o pino para ajustar'); }
