@@ -8,9 +8,9 @@ export const TIER_NAMES = { 1: 'Fácil', 2: 'Média', 3: 'Difícil' };
 /* ---------- pontos ---------- */
 
 /* Exponencial que chega a zero em reach: a escala é 3/4 dele, e o que sobraria naquela distância é descontado.
-   No Brasil: 50 km ≈ 96%, 100 km ≈ 91%, 300 km ≈ 75%, 690 km ≈ 50%, 1.000 km ≈ 34%, 1.500 km ≈ 14%, 2.000 km = 0.
+   No Brasil: 50 km ≈ 96%, 100 km ≈ 93%, 300 km ≈ 80%, 1.000 km ≈ 44%, 1.500 km ≈ 25%, 2.000 km ≈ 11%, 2.500 km = 0.
    No desafio do estado, reach é o tamanho dele. */
-const BRAZIL_REACH = 2000;
+const BRAZIL_REACH = 2500;
 const REST = Math.exp(-4 / 3);
 /* Calibragem de 12/2026: a curva anterior quase não separava quem erra pouco (mediana de 853 no Brasil).
    A troca vale a partir de um dia inteiro, para todos os resultados do mesmo dia serem comparáveis. */
