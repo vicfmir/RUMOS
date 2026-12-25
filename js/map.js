@@ -1,6 +1,6 @@
 /* Mapa Leaflet: fundo, palpite arrastável e desenho do resultado. */
 import { BRAZIL, IN_CLAUDE, RELIEF, SATELLITE } from './config.js';
-import { cities, shapeOf, states } from './data.js';
+import { cities, country, shapeOf, states } from './data.js';
 import { pinSvg } from './graphics.js';
 import { $, esc, reduceMotion } from './util.js';
 
@@ -33,11 +33,12 @@ export function createMap(onPick) {
 
 const latLngs = shape => shape.rings.map(f => [Array.from({ length: f.length / 2 }, (_, k) => [f[k * 2 + 1], f[k * 2]])]);
 
-/* contorno do estado do dia, só no desafio do estado; nos outros modos (uf vazio) o mapa fica sem divisas */
+/* contorno do estado do dia ou da dica: a UF, 'BR' para o Brasil, ou nada, que deixa o mapa sem divisas */
 export function showBorder(uf) {
   if (uf === borderUf) return;
   border?.remove(); border = null; borderUf = uf;
-  if (uf && states.has(uf)) border = L.polygon(latLngs(states.get(uf)), { className: 'uf-border', interactive: false }).addTo(map).bringToBack();
+  const shape = uf === 'BR' ? country : states.get(uf);
+  if (shape) border = L.polygon(latLngs(shape), { className: 'uf-border', interactive: false }).addTo(map).bringToBack();
 }
 
 /* área livre entre o cartão da pergunta e o painel de baixo */

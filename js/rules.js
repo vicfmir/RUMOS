@@ -45,6 +45,32 @@ export function bonus({ percent: p, city, guess: [lon, lat], guessUf, tier, mode
   return v > 0 ? { n: name, v } : null;
 }
 
+/* ---------- dicas ----------
+   O custo sai da nota da cidade (0 a 100), antes do multiplicador, e a cidade com dica não ganha bônus.
+   Assim a dica compensa para quem está perdido e não compensa para quem já tem um bom palpite. */
+export const TIPS = {
+  br: { name: 'Contorno do Brasil', cost: 5 },
+  city: { name: 'Cidade grande mais próxima', cost: 10 },
+  uf: { name: 'Contorno do estado', cost: 15 },
+};
+export const MAX_TIPS = 2;
+/* no desafio do estado, os contornos já fazem parte do mapa ou não ajudam; no treino não há nota a descontar */
+export const tipsFor = mode => mode === 'livre' ? [] : mode === 'uf' ? ['city'] : Object.keys(TIPS);
+export const canTip = (used, mode, kind) => tipsFor(mode).includes(kind) && used.length < MAX_TIPS && !used.some(t => t.kind === kind);
+export const tipCost = kinds => kinds.reduce((sum, kind) => sum + TIPS[kind].cost, 0);
+
+const BIG_CITY = 250000;
+export function nearestBigCity(cities, i) {
+  const from = [cities[i].lng, cities[i].lat];
+  let best = -1, km = Infinity;
+  cities.forEach((c, j) => {
+    if (j === i || c.pop < BIG_CITY) return;
+    const d = distance(from, [c.lng, c.lat]);
+    if (d < km) { km = d; best = j; }
+  });
+  return best;
+}
+
 /* ---------- faixas de resultado ---------- */
 export const band = p => p >= 90 ? 1 : p >= 70 ? 2 : p >= 45 ? 3 : 4;
 export const verdict = p => p === 100 ? 'Na mosca!' : p >= 90 ? 'Quase lá!' : p >= 70 ? 'Perto' : p >= 45 ? 'Meio longe' : 'Bem longe';

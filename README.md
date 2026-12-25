@@ -43,7 +43,7 @@ As métricas não usam cookies: cada aparelho ganha um código aleatório no `lo
 - `select * from retencao_d1;` quantos voltaram no dia seguinte (D1)
 - `select * from origem_visitas;` de onde vieram as visitas (convite, direto ou site de origem)
 
-O evento `fim` leva em `info` a % de cada cidade, na ordem (`100,96,73,54,27`), para calibrar a curva de pontos.
+O evento `fim` leva em `info` a % de cada cidade, na ordem (`100,96,73,54,27`), com uma letra para cada dica usada (`b` Brasil, `c` cidade, `u` estado), para calibrar a curva de pontos.
 
 A prévia dentro do Claude, `localhost` e navegadores com Global Privacy Control não enviam eventos.
 
