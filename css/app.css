@@ -105,9 +105,13 @@ body.treino .top .prog,body.treino .score{display:none}
 .tk-main{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px}
 .tk-main strong{display:block;font-size:32px;font-weight:850;font-stretch:78%;line-height:1}
 .bonus{display:block;margin-top:5px;font-size:14px;font-weight:650;color:var(--sand-muted)}
-.stamp{flex:none;display:flex;align-items:baseline;gap:5px;margin:0 -4px 0 0;padding:7px 12px 6px;background:var(--c);border-radius:3px;transform:rotate(-4deg);line-height:1}
-.stamp b{font-size:32px;font-weight:900;font-stretch:80%}
+/* selo postal: o picote são furos a cada 8 px, por isso largura e altura são múltiplos de 8 */
+.stamp{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;width:120px;height:64px;margin:0 -6px 0 0;background:var(--c);transform:rotate(-4deg);line-height:1;
+ outline:1.5px solid var(--solid);outline-offset:-8px;
+ --h:radial-gradient(circle 3px,#0000 92%,#000) -4px -4px/8px 8px,linear-gradient(#000 0 0) 50%/calc(100% - 8px) calc(100% - 8px) no-repeat;-webkit-mask:var(--h);mask:var(--h)}
+.stamp b{font-size:36px;font-weight:900;font-stretch:75%}
 .stamp span{font-size:14px;font-weight:700}
+.stamp i{display:block;margin-top:3px;font-size:17px;font-weight:900;font-style:normal}
 .trip{display:grid;grid-template-columns:fit-content(38%) minmax(72px,1fr) fit-content(38%);gap:12px;align-items:end;margin-bottom:10px;padding-bottom:11px;border-bottom:2px solid var(--sand-line)}
 .trip>div:last-child{text-align:right}
 .trip dt{font-size:13px;font-weight:600;color:var(--sand-muted)}
@@ -310,7 +314,7 @@ input:focus-visible{outline-color:var(--acc)}
 @media(max-height:700px){
  .intro{padding-top:16px;padding-bottom:16px}.intro .word{width:120px;height:36px;margin-bottom:12px}.lead{font-size:28px;margin-bottom:14px}#bDia{min-height:58px}
  .total{margin:8px 0}.stats{gap:14px;margin-top:5px}.stats div{display:flex;align-items:baseline;gap:5px}.stats dd{font-size:18px;line-height:20px}.rows li{min-height:28px}.copy{min-height:48px;font-size:18px}.foot a.btn,.intro a.btn{min-height:44px}.foot .acts{padding:4px 18px 10px;gap:6px}.next{padding-top:8px;padding-bottom:calc(8px + var(--safe-b))}.others,.intro .others{font-size:18px;margin-bottom:7px}.next .tiles{gap:6px}.next .tile{min-height:46px;padding:4px 8px}.next .art{width:30px;height:30px}.next .tile small{display:none}
- .plate{margin-top:8px;padding:12px 24px 11px}.plate h1{font-size:28px}.fun{margin-top:8px}.stamp b,.tk-main strong{font-size:27px}.tk-main{min-height:44px}
+ .plate{margin-top:8px;padding:12px 24px 11px}.plate h1{font-size:28px}.fun{margin-top:8px}.tk-main strong{font-size:27px}.stamp{width:112px;height:56px}.stamp b{font-size:31px}
 }
 @media(max-width:400px){.tile{padding:8px}.tile b{font-size:15px;font-stretch:75%}.tile:not(.full) .art{width:32px;height:32px}}
 @media(max-height:600px) and (max-width:819px){.intro .tile{min-height:52px}.intro .tile small{display:none}}
