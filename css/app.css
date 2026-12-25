@@ -70,7 +70,6 @@ body.idle .top,body.idle .sheet,body.idle .tools,body.idle .tipbtn{visibility:hi
 .tips button{width:100%;justify-content:space-between;min-height:48px;padding:0;border-radius:0;border-top:2px solid var(--line);background:none;color:var(--ink);font-size:17px;text-align:left}
 .tips button span{flex:none;font-size:15px;font-weight:700;color:var(--b2)}
 .tips button:disabled,.tips button:disabled span{color:var(--muted)}
-.near{text-wrap:balance;margin-top:5px;font-size:15px;font-weight:600;color:var(--sand)}
 @media(hover:hover){.tipbtn:not(:disabled):hover{background:var(--raise)}.tips button:not(:disabled):hover{background:var(--raise)}}
 
 /* ---------- topo e placa ---------- */
@@ -84,14 +83,16 @@ body.idle .top,body.idle .sheet,body.idle .tools,body.idle .tipbtn{visibility:hi
 .prog i::after{content:"";display:block;height:100%;width:100%;background:var(--c);transform:translateX(calc(var(--w,0%) - 100%))}
 .prog i:not([style*="--w"])::after{display:none}
 .prog i.now{background:#7f8f86}
-.plate{pointer-events:auto;position:relative;width:max-content;min-width:min(300px,calc(100% - 24px));max-width:min(520px,calc(100% - 24px));margin:12px auto 0;padding:15px 26px 14px;background:var(--solid);border-radius:6px;outline:2px solid var(--sand);outline-offset:-6px;text-align:center}
-.plate::before,.plate::after{content:"";position:absolute;top:50%;left:12px;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--sand)}
-.plate::after{left:auto;right:12px}
-.meta{display:flex;justify-content:center;gap:12px;font-size:14px;font-weight:600;color:var(--muted)}
-#tier{color:var(--sand);font-weight:750}
-.plate h1{margin-top:5px;font-size:clamp(30px,9vw,42px);font-stretch:72%;letter-spacing:.005em;text-transform:uppercase}
-.uf{margin-left:.32em;font-weight:600;color:var(--sand)}
-.popl{margin-top:4px;font-size:14px;font-weight:600;color:var(--muted)}
+/* placa de carro no padrão Mercosul: tarja com os furos e nome escuro no fundo claro */
+.plate{pointer-events:auto;position:relative;width:max-content;min-width:min(300px,calc(100% - 24px));max-width:min(520px,calc(100% - 24px));margin:12px auto 0;overflow:hidden;background:var(--ink);color:var(--solid);border:3px solid var(--deep);border-radius:9px;text-align:center}
+.meta{display:flex;justify-content:center;align-items:center;gap:10px;padding:4px 14px;background:var(--raise);font-size:14px;line-height:20px;font-weight:650;color:var(--ink)}
+.meta::before,.meta::after{content:"";flex:none;width:18px;height:5px;border-radius:3px;background:var(--deep)}
+.meta::before{margin-right:auto}.meta::after{margin-left:auto}
+#tier{flex:none;font-weight:800;color:var(--b2)}
+.plate h1{margin:9px 18px 10px;font-size:clamp(30px,9vw,42px);font-weight:850;font-stretch:72%;letter-spacing:.02em;text-transform:uppercase}
+.uf{margin-left:.32em;font-weight:600;color:var(--sand-muted)}
+.popl,.near{margin:-5px 18px 9px;font-size:14px;font-weight:600;color:var(--sand-muted)}
+.near{font-size:15px;font-weight:700;color:var(--solid);text-wrap:balance}
 body.treino .top .prog,body.treino .score{display:none}
 
 /* ---------- passagem do resultado ---------- */
@@ -105,9 +106,13 @@ body.treino .top .prog,body.treino .score{display:none}
 .tk-main{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px}
 .tk-main strong{display:block;font-size:32px;font-weight:850;font-stretch:78%;line-height:1}
 .bonus{display:block;margin-top:5px;font-size:14px;font-weight:650;color:var(--sand-muted)}
-.stamp{flex:none;display:flex;align-items:baseline;gap:5px;margin:0 -4px 0 0;padding:7px 12px 6px;background:var(--c);border-radius:3px;transform:rotate(-4deg);line-height:1}
-.stamp b{font-size:32px;font-weight:900;font-stretch:80%}
-.stamp span{font-size:14px;font-weight:700}
+/* selo postal: o picote são furos a cada 8 px, por isso largura e altura são múltiplos de 8 */
+.stamp{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;width:128px;height:64px;margin:0 -6px 0 0;background:var(--c);transform:rotate(-4deg);line-height:1;
+ outline:1.5px solid var(--solid);outline-offset:-8px;
+ --h:radial-gradient(circle 3px,#0000 92%,#000) -4px -4px/8px 8px,linear-gradient(#000 0 0) 50%/calc(100% - 8px) calc(100% - 8px) no-repeat;-webkit-mask:var(--h);mask:var(--h)}
+.stamp b{font-size:34px;font-weight:900;font-stretch:75%}
+.stamp small{font-size:.65em;font-weight:850}
+.stamp span{font-size:19px;font-weight:850;font-stretch:85%}
 .trip{display:grid;grid-template-columns:fit-content(38%) minmax(72px,1fr) fit-content(38%);gap:12px;align-items:end;margin-bottom:10px;padding-bottom:11px;border-bottom:2px solid var(--sand-line)}
 .trip>div:last-child{text-align:right}
 .trip dt{font-size:13px;font-weight:600;color:var(--sand-muted)}
@@ -310,7 +315,7 @@ input:focus-visible{outline-color:var(--acc)}
 @media(max-height:700px){
  .intro{padding-top:16px;padding-bottom:16px}.intro .word{width:120px;height:36px;margin-bottom:12px}.lead{font-size:28px;margin-bottom:14px}#bDia{min-height:58px}
  .total{margin:8px 0}.stats{gap:14px;margin-top:5px}.stats div{display:flex;align-items:baseline;gap:5px}.stats dd{font-size:18px;line-height:20px}.rows li{min-height:28px}.copy{min-height:48px;font-size:18px}.foot a.btn,.intro a.btn{min-height:44px}.foot .acts{padding:4px 18px 10px;gap:6px}.next{padding-top:8px;padding-bottom:calc(8px + var(--safe-b))}.others,.intro .others{font-size:18px;margin-bottom:7px}.next .tiles{gap:6px}.next .tile{min-height:46px;padding:4px 8px}.next .art{width:30px;height:30px}.next .tile small{display:none}
- .plate{margin-top:8px;padding:12px 24px 11px}.plate h1{font-size:28px}.fun{margin-top:8px}.stamp b,.tk-main strong{font-size:27px}.tk-main{min-height:44px}
+ .plate{margin-top:8px}.plate h1{margin-top:7px;margin-bottom:7px;font-size:28px}.fun{margin-top:8px}.tk-main strong{font-size:27px}.stamp{width:120px;height:56px}.stamp b{font-size:30px}
 }
 @media(max-width:400px){.tile{padding:8px}.tile b{font-size:15px;font-stretch:75%}.tile:not(.full) .art{width:32px;height:32px}}
 @media(max-height:600px) and (max-width:819px){.intro .tile{min-height:52px}.intro .tile small{display:none}}

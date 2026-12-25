@@ -220,15 +220,15 @@ function renderTicket(fresh) {
   $('ticket').className = 'ticket' + (fresh ? ' entering' : ' landed');
   $('ticket').innerHTML = `${hit ? '' : `<dl class="trip"><div><dt>Você marcou</dt><dd>${from}</dd></div><div class="leg"><span class="tnum" id="tripKm">${fmtKm(r.d)}</span><i></i></div><div><dt>Era aqui</dt><dd>${place(c.name, c.uf)}</dd></div></dl>`}
 <div class="tk-main"><div><strong>${verdict(aim(r))}</strong>${r.bo ? `<span class="bonus">Bônus de ${r.bo.v}%: ${BONUS_NAMES[r.bo.n]}</span>` : r.tips?.length ? `<span class="bonus">${tipLine(r)}</span>` : ''}</div>
-<p class="stamp tnum" style="--c:var(--b${band(r.p)})">${training ? `<b>${r.p}%</b>` : `<b>+${r.pts}</b><span>${points}</span>`}</p></div>
-<p class="fun">${esc(fun)}</p>${training ? '' : `<p class="calc tnum">${r.p}% de ${100 * MULT[S.i]} pontos</p>`}`;
+<p class="stamp tnum" style="--c:var(--b${band(r.p)})"><b>${r.p}<small>%</small></b>${training ? '' : `<span>×${MULT[S.i]}</span>`}</p></div>
+<p class="fun">${esc(fun)}</p>${training ? '' : `<p class="calc tnum">${MULT[S.i] > 1 ? `${r.p} × ${MULT[S.i]} = ` : ''}${r.pts} ${points}</p>`}`;
   if (!fresh) return;
   const where = hit ? 'Dentro do município' : `${fmtKm(r.d)} da divisa. ${r.w >= 0 ? `Você marcou em ${cities[r.w].name}` : r.w === -1 ? 'Você marcou fora do Brasil' : ''}`;
-  $('live').textContent = `${verdict(aim(r))} ${r.p} por cento${training ? '' : `, ${r.pts} ${points}`}. ${where}. ${fun}`;
+  $('live').textContent = `${verdict(aim(r))} ${r.p} por cento${training ? '' : `${MULT[S.i] > 1 ? `, vezes ${MULT[S.i]}` : ''}, ${r.pts} ${points}`}. ${where}. ${fun}`;
 }
 
 /* O tracejado sai do palpite e vai até a cidade. A passagem acompanha: o mesmo trecho se desenha,
-   os quilômetros contam junto e o carimbo com os pontos cai na chegada. O botão já funciona desde o começo. */
+   os quilômetros contam junto e o selo com a nota cai na chegada. O botão já funciona desde o começo. */
 let stopTrip = () => {};
 function showTrip(r, fresh) {
   const ticket = $('ticket'), km = $('tripKm');
