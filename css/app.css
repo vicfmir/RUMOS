@@ -231,8 +231,8 @@ button.second{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--
 .rows .km{flex:none;font-size:14px;font-weight:600;color:var(--muted)}
 .rows .km .ic{width:15px;height:15px;margin-right:4px;vertical-align:-2px;color:var(--sand-muted)}
 .rows small{display:none}
-.rows em{min-width:60px;text-align:right;font-weight:850;font-size:19px;line-height:1;font-stretch:85%}
-.rows em .x{display:inline-block;width:24px;margin-left:3px;text-align:left;font-size:13px;font-weight:700;color:var(--muted);font-stretch:90%}
+.rows em{min-width:56px;text-align:right;font-weight:850;font-size:19px;line-height:1;font-stretch:85%}
+.rows em .x{display:inline-block;width:19px;margin-left:3px;text-align:right;font-size:13px;font-weight:700;color:var(--muted);font-stretch:90%}
 .foot{position:sticky;bottom:0;flex:none;background:var(--sand)}
 .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
 .acts .wide{grid-column:1/-1}
