@@ -129,7 +129,7 @@ function renderTips() {
   $('tipBtn').disabled = !left;
   $('tipBtn').innerHTML = `${icon('lightbulb')}Dicas <small>${left ? `${left} ${left === 1 ? 'restante' : 'restantes'}` : 'acabaram'}</small>`;
   if (!left) closeTips();
-  $('tips').innerHTML = `<p>O desconto sai da nota desta cidade, que fica sem bônus.</p>${kinds.map(k =>
+  $('tips').innerHTML = `<p>Desconta desta cidade e tira o bônus dela.</p>${kinds.map(k =>
     `<button data-tip="${k}"${canTip(used, S.mode, k) ? '' : ' disabled'}>${TIPS[k].name}<span class="tnum">${used.some(t => t.kind === k) ? 'usada' : `−${TIPS[k].cost}%`}</span></button>`).join('')}`;
   /* o que as dicas mostram vale da pergunta até o resultado da mesma cidade */
   const now = S.phase === 'end' ? [] : tipsAt(S.i), c = cities[S.q[S.i]];
@@ -259,7 +259,7 @@ function showEnd({ unlocked = false } = {}) {
   $('rows').innerHTML = S.res.map((r, i) => {
     const c = cities[r.c];
     const miss = r.d <= 0 ? 'dentro do município' : fmtKm(r.d) + (r.w >= 0 ? ` · marcou em ${cities[r.w].name}` : r.w === -1 ? ' · marcou fora do Brasil' : '');
-    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><span class="km tnum">${r.tips?.length ? icon('lightbulb') : ''}${r.d <= 0 ? 'na mosca' : fmtKm(r.d)}</span><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : r.tips?.length ? `<small class="bn">${tipLine(r)}</small>` : ''}</div><em class="tnum" aria-label="${r.p} de 100${MULT[i] > 1 ? `, vale ${MULT[i]} vezes` : ''}">${r.p}<span class="x">${MULT[i] > 1 ? '×' + MULT[i] : ''}</span></em></li>`;
+    return `<li style="--c:var(--b${band(r.p)})"><span class="n">${i + 1}</span><div><b>${esc(c.name)} <i>${c.uf}</i></b><span class="km tnum">${r.tips?.length ? icon('lightbulb') : ''}${r.d <= 0 ? 'na mosca' : fmtKm(r.d)}</span><small>${esc(miss)}</small>${r.bo ? `<small class="bn">${r.p0}% + ${r.bo.v}% ${BONUS_NAMES[r.bo.n]}</small>` : r.tips?.length ? `<small class="bn">${tipLine(r)}</small>` : ''}</div><em class="tnum" aria-label="${r.p} de 100${MULT[i] > 1 ? `, vale ${MULT[i]} vezes` : ''}">${r.p}<span class="x">×${MULT[i]}</span></em></li>`;
   }).join('');
   drawRankEntry();
   $('moreModes').innerHTML = modeTiles(S.mode, unlocked);
@@ -354,7 +354,7 @@ function modeTiles(current, unlocked) {
   const locked = stateLocked();
   const dia = finishedToday(KEYS.dia), uf = finishedToday(KEYS.uf), half = { dia: underway(KEYS.dia), uf: underway(KEYS.uf) };
   return [
-    madeToday() ? ['make', 'Seu desafio de hoje', 'Veja o ranking de quem já jogou', friendsArt] : ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e veja quem acerta mais', friendsArt],
+    madeToday() ? ['make', 'Seu desafio de hoje', 'Veja o ranking de quem já jogou', friendsArt] : ['make', 'Desafie seus amigos!', 'Escolha 5 cidades e mande o link', friendsArt],
     ['dia', 'Desafio diário\u00a0- Brasil', dia ? `Você fez ${total(dia)}` : half.dia ? stoppedAt(half.dia) : 'As 5 cidades de hoje', () => stateArt(null)],
     ['uf', 'Desafio diário\u00a0- Estado', uf ? `${UF_NAMES[uf.uf]}: ${total(uf)} pontos` : half.uf ? stoppedAt(half.uf) : locked ? 'Jogue o do Brasil antes' : unlocked ? 'Liberado! Qual será o de hoje?' : 'Qual será o de hoje?',
       () => locked ? lockArt() : unlocked ? unlockArt() : uf || half.uf ? stateArt((uf || half.uf).uf) : stateArt(null, '?')],
