@@ -15,21 +15,73 @@ export function createMap(onPick) {
   if (map) return;
   /* limites com folga: com o mapa pequeno, o Leaflet recentraliza nos limites e jogaria a cidade para trás do painel */
   map = L.map('map', {
-    zoomSnap: .25, minZoom: 2, maxZoom: IN_CLAUDE ? 10 : 17, maxBounds: [[-78, -140], [68, 25]], zoomControl: false,
+    zoomSnap: .25, minZoom: 2, maxZoom: IN_CLAUDE ? 10 : 17, maxBounds: [[-78, -140], [68, 25]], zoomControl: false, scrollWheelZoom: false,
   });
   map.attributionControl.setPrefix(false);
   if (IN_CLAUDE) {
     L.imageOverlay(RELIEF.url, RELIEF.bounds, { attribution: 'Relevo: Natural Earth' }).addTo(map);
     map.getContainer().classList.add('relief');
   } else {
-    L.tileLayer(SATELLITE, { maxZoom: 17, attribution: 'Imagens: Esri, Maxar, Earthstar Geographics' }).addTo(map);
+    /* updateWhenZooming: no meio da pinça ou do voo, só estica o que já tem; as imagens novas vêm no fim, em vez de uma leva por nível.
+       A camada de baixo, com poucas imagens grandes, aparece no lugar do vazio enquanto as nítidas carregam. */
+    const tiles = { updateWhenZooming: false };
+    L.tileLayer(SATELLITE, { ...tiles, minZoom: 6, maxZoom: 10, maxNativeZoom: 5, zIndex: 0 }).addTo(map);
+    L.tileLayer(SATELLITE, { ...tiles, maxZoom: 17, className: 'sat', attribution: 'Imagens: Esri, Maxar, Earthstar Geographics' }).addTo(map);
   }
   map.fitBounds(BRAZIL);
   results = L.layerGroup().addTo(map);
   map.on('click', e => onPick(e.latlng));
-  $('zoomIn').onclick = () => map.zoomIn();
-  $('zoomOut').onclick = () => map.zoomOut();
+  $('zoomIn').onclick = () => zoomBy(1);
+  $('zoomOut').onclick = () => zoomBy(-1);
+  map.on('zoom', e => { if (e.pinch) warmPinch(); });
+  map.on('zoomend', () => { if (goal !== null) glide(); });
+  map.on('movestart', () => { if (!gliding) goal = null; });
+  map.getContainer().addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomBy(L.DomEvent.getWheelDelta(e) / 100, map.mouseEventToContainerPoint(e));
+  }, { passive: false });
 }
+
+/* O Leaflet ignora toques e giros da roda enquanto uma aproximação ainda anima.
+   Aqui eles somam em goal, e a animação seguinte vai direto até lá. */
+let goal = null, anchor = null, gliding = false, rest = 0;
+function zoomBy(delta, at = null) {
+  goal = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), (goal ?? map.getZoom()) + delta));
+  anchor = at;
+  if (!gliding) glide();
+}
+function glide() {
+  const to = Math.round(goal * 4) / 4;
+  gliding = to !== map.getZoom();
+  clearTimeout(rest);
+  if (!gliding) { rest = setTimeout(() => { goal = null; }, 200); return; }   // giros bem curtos ainda podem somar
+  map.stop();
+  if (anchor) map.setZoomAround(anchor, to); else map.setZoom(to);
+}
+
+/* pede as imagens de uma vista antes de o mapa chegar nela, para ele já aparecer nítido */
+function warm(center, zoom) {
+  if (IN_CLAUDE) return;
+  const z = Math.round(zoom), middle = map.project(center, z), half = map.getSize().multiplyBy(map.getZoomScale(z, zoom) / 2);
+  const from = middle.subtract(half).divideBy(256).floor(), to = middle.add(half).divideBy(256).floor();
+  for (let x = from.x; x <= to.x; x++) for (let y = Math.max(0, from.y); y <= Math.min(to.y, 2 ** z - 1); y++)
+    new Image().src = L.Util.template(SATELLITE, { x, y, z });
+}
+/* na pinça, pede as imagens do nível em que os dedos param um instante */
+let level = null, settle = 0;
+function warmPinch() {
+  const now = Math.round(map.getZoom());
+  if (now === level) return;
+  level = now; clearTimeout(settle);
+  settle = setTimeout(() => warm(map.getCenter(), map.getZoom()), 120);
+}
+function warmBounds(bounds, { paddingTopLeft: a, paddingBottomRight: b, maxZoom = 17 }) {
+  const box = L.latLngBounds(bounds), zoom = Math.min(maxZoom, map.getBoundsZoom(box, false, L.point(a).add(b)));
+  const middle = map.project(box.getSouthWest(), zoom).add(map.project(box.getNorthEast(), zoom)).add(L.point(b).subtract(a)).divideBy(2);
+  warm(map.unproject(middle, zoom), zoom);
+}
+const stopGlide = () => { goal = null; gliding = false; };
+function fly(bounds, options) { stopGlide(); warmBounds(bounds, options); map.flyToBounds(bounds, options); }
 
 const latLngs = shape => shape.rings.map(f => [Array.from({ length: f.length / 2 }, (_, k) => [f[k * 2 + 1], f[k * 2]])]);
 
@@ -50,8 +102,9 @@ const padding = (side = 20) => {
 /* na abertura, o Brasil fica centralizado no espaço ao lado do painel (no celular, o painel cobre o mapa) */
 export function frameHome(bounds, { beside } = {}) {
   const area = bounds || BRAZIL;
-  if (!beside) { map.flyToBounds(area, { ...padding(12), duration: reduceMotion ? 0 : .6 }); return; }
+  if (!beside) { fly(area, { ...padding(12), duration: reduceMotion ? 0 : .6 }); return; }
   const side = beside.offsetWidth < innerWidth * .7 ? beside.offsetWidth : 0;
+  stopGlide();
   map.stop().fitBounds(area, { paddingTopLeft: [side + 24, 24], paddingBottomRight: [24, 24], animate: false });
 }
 
@@ -103,7 +156,7 @@ function frameResults(seen) {
   pad.paddingTopLeft[0] += 20; pad.paddingBottomRight[0] += 24;   // botões à direita
   pad.paddingTopLeft[1] += 40;                                    // altura do pino
   pad.paddingBottomRight[1] += free < 260 ? 12 : 24;              // nome embaixo do pino
-  map.flyToBounds(bounds, { ...pad, maxZoom: IN_CLAUDE ? 10 : 13, duration: reduceMotion ? 0 : FLY });
+  fly(bounds, { ...pad, maxZoom: IN_CLAUDE ? 10 : 13, duration: reduceMotion ? 0 : FLY });
 }
 
 /* espera a câmera chegar e desenha o trajeto; a duração acompanha o tamanho dele na tela */

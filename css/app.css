@@ -41,6 +41,9 @@ button.icon{width:44px;height:44px;min-height:44px;padding:0;flex:none;backgroun
 /* ---------- mapa ---------- */
 #map{position:fixed;inset:0;cursor:crosshair}
 .leaflet-container{font:inherit;background:#0b2b3a}
+/* 1 px a mais cobre a emenda entre as imagens nos níveis quebrados; sem a mistura de cores do Leaflet, o zoom fica mais leve */
+.sat img.leaflet-tile{width:257px!important;height:257px!important}
+.leaflet-container img.leaflet-tile{mix-blend-mode:normal}
 .leaflet-container.relief{background:#7fb0d4}
 .leaflet-control-attribution{font-size:10px;line-height:1.4;padding:1px 6px!important;background:rgba(8,34,41,.7)!important;color:#dbe5e2!important;margin-bottom:var(--safe-b)!important}
 .pin svg{display:block;overflow:visible}
