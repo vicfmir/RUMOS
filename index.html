@@ -8,11 +8,14 @@
 <meta name="claude:search" content="rumo é um jogo de geografia em que você toca num mapa de satélite do Brasil para achar cidades. São 5 cidades por partida, de fáceis a difíceis, com multiplicador de pontos e total de até 1000. Marcar dentro do município vale 100%. Tem desafio do dia e resultado para copiar e compartilhar, no estilo de jogos de adivinhar locais no mapa.">
 <meta name="theme-color" content="#0e343d">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="rumo">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="rumo: ache cidades do Brasil no mapa">
 <meta property="og:description" content="5 cidades por dia, as mesmas para todo mundo. Quantos pontos você faz?">
 <meta property="og:url" content="https://vicfmir.github.io/RUMOS/">
 <meta property="og:image" content="https://vicfmir.github.io/RUMOS/icons/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Logo do rumo e a frase: Todo dia, 5 cidades do Brasil para achar no mapa">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -34,6 +37,7 @@
 <symbol id="i-list" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128ZM40,76H216a12,12,0,0,0,0-24H40a12,12,0,0,0,0,24ZM216,180H40a12,12,0,0,0,0,24H216a12,12,0,0,0,0-24Z"/></symbol>
 <symbol id="i-x" viewBox="0 0 256 256"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></symbol>
 <symbol id="i-check" viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></symbol>
+<symbol id="i-lock" viewBox="0 0 256 256"><path d="M52 100H204a12 12 0 0 1 12 12V208a12 12 0 0 1-12 12H52a12 12 0 0 1-12-12V112a12 12 0 0 1 12-12ZM76 100V76a52 52 0 0 1 104 0V100H156V76a28 28 0 0 0-56 0V100Z"/></symbol>
 <symbol id="i-copy" viewBox="0 0 256 256"><path d="M216,28H88A12,12,0,0,0,76,40V76H40A12,12,0,0,0,28,88V216a12,12,0,0,0,12,12H168a12,12,0,0,0,12-12V180h36a12,12,0,0,0,12-12V40A12,12,0,0,0,216,28ZM156,204H52V100H156Zm48-48H180V88a12,12,0,0,0-12-12H100V52H204Z"/></symbol>
 <symbol id="i-whatsapp-logo" viewBox="0 0 256 256"><path d="M187.3,159.06A36.09,36.09,0,0,1,152,188a84.09,84.09,0,0,1-84-84A36.09,36.09,0,0,1,96.94,68.7,12,12,0,0,1,110,75.1l11.48,23a12,12,0,0,1-.75,12l-8.52,12.78a44.56,44.56,0,0,0,20.91,20.91l12.78-8.52a12,12,0,0,1,12-.75l23,11.48A12,12,0,0,1,187.3,159.06ZM236,128A108,108,0,0,1,78.77,224.15L46.34,235A20,20,0,0,1,21,209.66l10.81-32.43A108,108,0,1,1,236,128Zm-24,0A84,84,0,1,0,55.27,170.06a12,12,0,0,1,1,9.81l-9.93,29.79,29.79-9.93a12.1,12.1,0,0,1,3.8-.62,12,12,0,0,1,6,1.62A84,84,0,0,0,212,128Z"/></symbol>
 <symbol id="i-x-logo" viewBox="0 0 256 256"><path d="M218.12,209.56l-61-95.8,59.72-65.69a12,12,0,0,0-17.76-16.14L143.81,92.77,106.12,33.56A12,12,0,0,0,96,28H48A12,12,0,0,0,37.88,46.44l61,95.8L39.12,207.93a12,12,0,1,0,17.76,16.14l55.31-60.84,37.69,59.21A12,12,0,0,0,160,228h48a12,12,0,0,0,10.12-18.44ZM166.59,204,69.86,52H89.41l96.73,152Z"/></symbol>
@@ -44,7 +48,7 @@
 </svg>
 
 <div id="game">
- <div id="map" role="application" aria-label="Mapa de satélite do Brasil sem nomes de cidades nem divisas. Toque para marcar seu palpite."></div>
+ <div id="map" role="application" aria-label="Mapa de satélite do Brasil sem nomes de cidades. Toque para marcar seu palpite."></div>
 
  <header class="top" id="top">
   <div class="bar">

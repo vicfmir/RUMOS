@@ -1,11 +1,11 @@
 /* Mapa Leaflet: fundo, palpite arrastável e desenho do resultado. */
 import { BRAZIL, IN_CLAUDE, RELIEF, SATELLITE } from './config.js';
-import { cities, shapeOf } from './data.js';
+import { cities, shapeOf, states } from './data.js';
 import { pinSvg } from './graphics.js';
 import { $, esc, reduceMotion } from './util.js';
 
 const L = window.L;
-let map, results, guess = null;
+let map, results, guess = null, border = null, borderUf = null;
 
 const pinIcon = (kind, { label, drop } = {}) => L.divIcon({
   className: 'pin' + (drop ? ' drop' : ''), iconSize: [36, 46], iconAnchor: [18, 44], html: pinSvg(kind, label),
@@ -13,8 +13,9 @@ const pinIcon = (kind, { label, drop } = {}) => L.divIcon({
 
 export function createMap(onPick) {
   if (map) return;
+  /* limites com folga: com o mapa pequeno, o Leaflet recentraliza nos limites e jogaria a cidade para trás do painel */
   map = L.map('map', {
-    zoomSnap: .25, minZoom: 3, maxZoom: IN_CLAUDE ? 10 : 17, maxBounds: [[-45, -95], [16, -20]], zoomControl: false,
+    zoomSnap: .25, minZoom: 2, maxZoom: IN_CLAUDE ? 10 : 17, maxBounds: [[-78, -140], [68, 25]], zoomControl: false,
   });
   map.attributionControl.setPrefix(false);
   if (IN_CLAUDE) {
@@ -28,6 +29,15 @@ export function createMap(onPick) {
   map.on('click', e => onPick(e.latlng));
   $('zoomIn').onclick = () => map.zoomIn();
   $('zoomOut').onclick = () => map.zoomOut();
+}
+
+const latLngs = shape => shape.rings.map(f => [Array.from({ length: f.length / 2 }, (_, k) => [f[k * 2 + 1], f[k * 2]])]);
+
+/* contorno do estado do dia, só no desafio do estado; nos outros modos (uf vazio) o mapa fica sem divisas */
+export function showBorder(uf) {
+  if (uf === borderUf) return;
+  border?.remove(); border = null; borderUf = uf;
+  if (uf && states.has(uf)) border = L.polygon(latLngs(states.get(uf)), { className: 'uf-border', interactive: false }).addTo(map).bringToBack();
 }
 
 /* área livre entre o cartão da pergunta e o painel de baixo */
@@ -70,7 +80,7 @@ export function drawResults(list, { fit, summary, travel, onTravel, onArrive } =
   let arrive = () => {}, trip = null;
   list.forEach((r, i) => {
     const c = cities[r.c], shape = shapeOf(r.c), n = summary ? i + 1 : '';
-    const area = shape && L.polygon(shape.rings.map(f => [Array.from({ length: f.length / 2 }, (_, k) => [f[k * 2 + 1], f[k * 2]])]),
+    const area = shape && L.polygon(latLngs(shape),
       { className: 'muni' + (animate ? ' fresh' : ''), interactive: false });
     const end = [r.np[1], r.np[0]];
     const legs = r.d > 0 ? ['miss under', 'miss'].map(cls => line(r.g, animate ? r.g : end, cls)) : [];
@@ -88,9 +98,10 @@ export function drawResults(list, { fit, summary, travel, onTravel, onArrive } =
 
 function frameResults(seen) {
   const bounds = seen.reduce((a, b) => a.extend(b), L.latLngBounds(seen[0].getSouthWest(), seen[0].getNorthEast()));
-  const pad = padding(64);
-  pad.paddingTopLeft[0] += 20; pad.paddingBottomRight[0] += 24;   // nomes embaixo dos pinos e botões à direita
-  pad.paddingTopLeft[1] += 40; pad.paddingBottomRight[1] += 24;
+  const pad = padding(64), free = innerHeight - $('top').offsetHeight - $('sheet').offsetHeight;
+  pad.paddingTopLeft[0] += 20; pad.paddingBottomRight[0] += 24;   // botões à direita
+  pad.paddingTopLeft[1] += 40;                                    // altura do pino
+  pad.paddingBottomRight[1] += free < 260 ? 12 : 24;              // nome embaixo do pino
   map.flyToBounds(bounds, { ...pad, maxZoom: IN_CLAUDE ? 10 : 13, duration: reduceMotion ? 0 : FLY });
 }
 

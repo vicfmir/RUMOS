@@ -73,5 +73,9 @@ export function stateArt(uf, label = '') {
   const [x, y, w, h] = frame(uf, []), side = Math.max(w, h);
   return `<svg class="art" viewBox="${(x - (side - w) / 2).toFixed(1)} ${(y - (side - h) / 2).toFixed(1)} ${side.toFixed(1)} ${side.toFixed(1)}" aria-hidden="true"><path class="land" d="${outline(uf)}" stroke-width="${uf ? .3 : 1.4}"/>${label ? `<text x="${(x + w * .58).toFixed(1)}" y="${(y + h * .48).toFixed(1)}" dy=".3em" font-size="${(side * .56).toFixed(1)}">${label}</text>` : ''}</svg>`;
 }
+/* cadeado do desafio do estado; com opening, ele abre e dá lugar ao mapa */
+const lock = '<g class="lock"><path class="shackle" d="M16 24v-7a8 8 0 0 1 16 0v7" fill="none" stroke="var(--sand)" stroke-width="4"/><rect x="10" y="22" width="28" height="21" rx="3" fill="var(--sand)"/><path d="M24 29v7" stroke="var(--solid)" stroke-width="4" stroke-linecap="round"/></g>';
+export const lockArt = () => `<svg class="art" viewBox="0 0 48 48" aria-hidden="true">${lock}</svg>`;
+export const unlockArt = () => `<span class="unlock">${stateArt(null, '?')}<svg class="art" viewBox="0 0 48 48" aria-hidden="true">${lock}</svg></span>`;
 export const trainingArt = () => `<svg class="art" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 42 36 21" fill="none" stroke="var(--sand)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray=".1 5"/><path d="${PIN}" transform="translate(12 43) scale(.62)" fill="${COLORS.guess}"/><path d="${PIN}" transform="translate(37 22) scale(.5)" fill="${COLORS.city}"/></svg>`;
 export const friendsArt = () => `<svg class="art" viewBox="0 0 48 48" aria-hidden="true"><g fill="${COLORS.city}"><circle cx="32" cy="15" r="7"/><path d="M19 41V38a13 13 0 0 1 26 0v3z"/></g><g fill="${COLORS.guess}" stroke="var(--raise)" stroke-width="3" paint-order="stroke"><circle cx="17" cy="19" r="7.5"/><path d="M3 45V41a14 14 0 0 1 28 0v4z"/></g></svg>`;

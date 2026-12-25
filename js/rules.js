@@ -7,10 +7,22 @@ export const TIER_NAMES = { 1: 'Fácil', 2: 'Média', 3: 'Difícil' };
 
 /* ---------- pontos ---------- */
 
-/* Curva achatada perto de zero. No Brasil (k = 900): 50 km ≈ 98%, 100 km ≈ 95%, 300 km ≈ 81%,
-   540 km ≈ 61%, 1.000 km ≈ 31%, 1.500 km ≈ 13%. No desafio do estado, k acompanha o tamanho dele. */
-export const BRAZIL_SCALE = 900;
-export const percent = (km, k = BRAZIL_SCALE) => km <= 0 ? 100 : Math.round(100 * Math.exp(-((km / k) ** 1.4)));
+/* Exponencial que chega a zero em reach: a escala é 3/4 dele, e o que sobraria naquela distância é descontado.
+   No Brasil: 50 km ≈ 96%, 100 km ≈ 93%, 300 km ≈ 80%, 1.000 km ≈ 44%, 1.500 km ≈ 25%, 2.000 km ≈ 11%, 2.500 km = 0.
+   No desafio do estado, reach é o tamanho dele. */
+const BRAZIL_REACH = 2500;
+const REST = Math.exp(-4 / 3);
+/* Calibragem de 12/2026: a curva anterior quase não separava quem erra pouco (mediana de 853 no Brasil).
+   A troca vale a partir de um dia inteiro, para todos os resultados do mesmo dia serem comparáveis. */
+const NEW_CURVE_FROM = '2026-12-26';
+const oldCurve = scale => ({ scale, power: 1.4 });
+
+export function percent(km, { reach, scale, power } = { reach: BRAZIL_REACH }) {
+  if (km <= 0) return 100;
+  if (!reach) return Math.round(100 * Math.exp(-((km / scale) ** power)));
+  return Math.max(0, Math.round(100 * (Math.exp(-km / (.75 * reach)) - REST) / (1 - REST)));
+}
+export const brazilCurve = day => day < NEW_CURVE_FROM ? oldCurve(900) : { reach: BRAZIL_REACH };
 
 /* Bônus de consolação: só para palpites de até 85%, só o maior, e a soma nunca passa de 92%. */
 const REGIONS = { N: 'AC AM AP PA RO RR TO', NE: 'AL BA CE MA PB PE PI RN SE', CO: 'DF GO MS MT', SE: 'ES MG RJ SP', S: 'PR RS SC' };
@@ -97,9 +109,13 @@ export function drawOne(cities, used) {
   return choose(indexes(cities, c => c.tier === tier).filter(i => !used.includes(i)), Math.random);
 }
 
-/* área do estado pelas sedes dos municípios e a escala de pontos que combina com ela */
-export function stateFrame(cities, uf) {
+/* área do estado pelas sedes dos municípios e a curva de pontos que combina com o tamanho dela */
+export function stateFrame(cities, uf, day) {
   const own = cities.filter(c => c.uf === uf), lat = own.map(c => c.lat), lng = own.map(c => c.lng);
   const [s, n, w, e] = [Math.min(...lat), Math.max(...lat), Math.min(...lng), Math.max(...lng)];
-  return { bounds: [[s - .3, w - .3], [n + .3, e + .3]], scale: Math.max(100, distance([w, s], [e, n]) / 3.5) };
+  const size = distance([w, s], [e, n]);
+  return {
+    bounds: [[s - .3, w - .3], [n + .3, e + .3]],
+    curve: day < NEW_CURVE_FROM ? oldCurve(Math.max(100, size / 3.5)) : { reach: Math.min(BRAZIL_REACH, Math.max(350, size)) },
+  };
 }
